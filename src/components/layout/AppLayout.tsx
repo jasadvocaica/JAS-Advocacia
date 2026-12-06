@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Users, Briefcase, ClipboardCheck, DollarSign,
   FileText, Handshake, Settings, LogOut, Menu, ChevronDown, Workflow, UserCog, Calendar, Wrench, Database, RefreshCw, Eye, Megaphone, Clock,
-  PanelLeftClose, PanelLeftOpen, Bell, BarChart3, Scale, MessageCircle, Bot,
+  PanelLeftClose, PanelLeftOpen, Bell, BarChart3, Scale, MessageCircle, Bot, ListChecks, FolderKanban,
 } from "lucide-react";
 import { useMuralAvisos } from "@/hooks/useMuralAvisos";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -36,6 +36,8 @@ interface NavItem {
   label: string;
   icon: typeof LayoutDashboard;
   modulo?: Modulo;
+  /** Visível se a pessoa tiver acesso a QUALQUER um destes módulos. */
+  algumModulo?: Modulo[];
   gestorOnly?: boolean;
   grupo: "Início" | "Clientes e atendimentos" | "Produção jurídica" | "Comercial" | "Financeiro" | "Gestão de pessoas / RH" | "Sistema";
 }
@@ -46,10 +48,12 @@ interface NavItem {
  */
 const NAV: NavItem[] = [
   { grupo: "Início", to: "/", label: "Painel inicial", icon: LayoutDashboard },
+  { grupo: "Início", to: "/escritorio-em-dia", label: "Escritório em Dia", icon: ListChecks, modulo: "clientes" },
 
   { grupo: "Clientes e atendimentos", to: "/clientes", label: "Clientes", icon: Users, modulo: "clientes" },
   { grupo: "Clientes e atendimentos", to: "/atendimentos", label: "Atendimentos", icon: MessageCircle, modulo: "clientes" },
 
+  { grupo: "Produção jurídica", to: "/pre-processual", label: "Pré-processual", icon: FolderKanban, algumModulo: ["clientes", "controladoria", "processos"] },
   { grupo: "Produção jurídica", to: "/controladoria", label: "Controladoria", icon: ClipboardCheck, modulo: "controladoria" },
   { grupo: "Produção jurídica", to: "/processos", label: "Processos", icon: Briefcase, modulo: "processos" },
   { grupo: "Produção jurídica", to: "/ferramentas/publicacoes-pje", label: "Intimações", icon: Bell, modulo: "processos" },
@@ -221,6 +225,7 @@ function SidebarContent({
               if (item.gestorOnly && !isGestor) return false;
               if (item.grupo === "Comercial") return item.to === "/comercial/modelos" ? !!comercial?.permissoes.gerenciar : !!(comercial?.permissoes.visualizar || comercial?.permissoes.financeiro_visualizar);
               if (isEstagiaria && item.to === "/") return false;
+              if (item.algumModulo) return item.algumModulo.some((m) => hasPermission(m, "visualizar"));
               return !item.modulo || hasPermission(item.modulo, "visualizar");
             });
             if (itens.length === 0) return null;

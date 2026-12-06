@@ -54,6 +54,8 @@ const ProcessosList = lazy(() => import("@/pages/processos/ProcessosList"));
 const ProcessoForm = lazy(() => import("@/pages/processos/ProcessoForm"));
 const ProcessoDetalhe = lazy(() => import("@/pages/processos/ProcessoDetalhe"));
 const Controladoria = lazy(() => import("@/pages/controladoria/Controladoria"));
+const PreProcessual = lazy(() => import("@/pages/pre-processual/PreProcessual"));
+const EscritorioEmDia = lazy(() => import("@/pages/mutirao/EscritorioEmDia"));
 const ControladoriaPerformance = lazy(() => import("@/pages/controladoria/Performance"));
 const FluxosList = lazy(() => import("@/pages/fluxos/FluxosList"));
 const FluxoEditor = lazy(() => import("@/pages/fluxos/FluxoEditor"));
@@ -336,6 +338,8 @@ const AppRoutes = () => {
         <Route path="/processos/novo" element={<ProtectedRoute requireModulo="processos" requireAcao="criar"><ProcessoForm /></ProtectedRoute>} />
         <Route path="/processos/:id" element={<ProtectedRoute requireModulo="processos"><ProcessoDetalhe /></ProtectedRoute>} />
         <Route path="/processos/:id/editar" element={<ProtectedRoute requireModulo="processos" requireAcao="editar"><ProcessoForm /></ProtectedRoute>} />
+        <Route path="/pre-processual" element={<PreProcessual />} />
+        <Route path="/escritorio-em-dia" element={<ProtectedRoute requireModulo="clientes"><EscritorioEmDia /></ProtectedRoute>} />
         <Route path="/controladoria" element={<ProtectedRoute requireModulo="controladoria"><Controladoria /></ProtectedRoute>} />
         <Route path="/controladoria/performance" element={<ProtectedRoute requireModulo="controladoria"><ControladoriaPerformance /></ProtectedRoute>} />
         <Route path="/agenda" element={<Agenda />} />

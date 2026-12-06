@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft, Pencil, Loader2, MessageCircle, Plus, UserX, Briefcase, ListChecks,
-  User, Lock, Folder, Wallet, Stethoscope, History, Headphones, KeyRound, Merge,
+  User, Lock, Folder, Wallet, Stethoscope, History, Headphones, KeyRound, Merge, Scale,
 } from "lucide-react";
 import { UnificarClienteDialog } from "./UnificarClienteDialog";
 import { formatCpfCnpj, formatDate } from "@/lib/format";
@@ -30,6 +30,7 @@ import TarefasTab from "./tabs/tarefas/TarefasTab";
 import NovaTarefaPanel from "./tabs/tarefas/NovaTarefaPanel";
 import ResumoTarefasBanner from "./tabs/tarefas/ResumoTarefasBanner";
 import PortalTab from "./tabs/PortalTab";
+import CasosTab from "./tabs/CasosTab";
 
 const findOrigem = (v: string | null) => ORIGEM_OPTS.find((o) => o.v === v)?.l ?? v ?? "—";
 
@@ -215,6 +216,7 @@ export default function ClienteDetalhe() {
           <Tabs value={tab} onValueChange={setTab}>
             <TabsList className="h-auto flex flex-wrap gap-1 bg-muted/40 p-1">
               <TabsTrigger value="dados"><User className="w-3.5 h-3.5 mr-1.5" /> Dados</TabsTrigger>
+              <TabsTrigger value="casos"><Scale className="w-3.5 h-3.5 mr-1.5" /> Casos</TabsTrigger>
               <TabsTrigger value="credenciais"><Lock className="w-3.5 h-3.5 mr-1.5" /> Credenciais</TabsTrigger>
               <TabsTrigger value="documentos"><Folder className="w-3.5 h-3.5 mr-1.5" /> Documentos</TabsTrigger>
               <TabsTrigger value="processos"><Briefcase className="w-3.5 h-3.5 mr-1.5" /> Processos ({processos.length})</TabsTrigger>
@@ -232,6 +234,10 @@ export default function ClienteDetalhe() {
               {cliente.tipo_pessoa === "fisica" && (
                 <BeneficiosInssCard clienteId={cliente.id} />
               )}
+            </TabsContent>
+
+            <TabsContent value="casos" className="mt-4">
+              <CasosTab clienteId={cliente.id} clienteNome={cliente.nome} />
             </TabsContent>
 
             <TabsContent value="credenciais" className="mt-4">
