@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatBRL, formatDate } from "@/lib/format";
 import { registrarErro } from "@/lib/telemetria";
 import { textoLegivelPublicacao } from "@/lib/publicacao-texto";
@@ -144,7 +145,18 @@ export default function Dashboard() {
       </header>
 
       {isGestor ? (
-        <DashboardGestor verFinanceiro={verFinanceiro} verEquipe={verEquipe} />
+        <Tabs defaultValue="meu-dia" className="space-y-6">
+          <TabsList className="grid w-full max-w-md grid-cols-2">
+            <TabsTrigger value="meu-dia">Meu dia</TabsTrigger>
+            <TabsTrigger value="escritorio">Visão do escritório</TabsTrigger>
+          </TabsList>
+          <TabsContent value="meu-dia" className="mt-0">
+            <DashboardOperacional userId={user?.id ?? ""} />
+          </TabsContent>
+          <TabsContent value="escritorio" className="mt-0">
+            <DashboardGestor verFinanceiro={verFinanceiro} verEquipe={verEquipe} />
+          </TabsContent>
+        </Tabs>
       ) : (
         <DashboardOperacional userId={user?.id ?? ""} />
       )}
