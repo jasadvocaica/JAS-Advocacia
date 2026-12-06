@@ -1,4 +1,3 @@
-import { MENUS } from "@/pages/marketing/model";
 import { useComercial } from "@/pages/comercial/contratacoes/useComercial";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -37,28 +36,48 @@ interface NavItem {
   label: string;
   icon: typeof LayoutDashboard;
   modulo?: Modulo;
-  badge?: string;
-  grupo: "Início" | "Escritório virtual" | "Produção jurídica" | "Clientes" | "Comercial" | "Marketing" | "Financeiro" | "Gestão de pessoas / RH" | "Sistema";
+  gestorOnly?: boolean;
+  grupo: "Início" | "Clientes e atendimentos" | "Produção jurídica" | "Comercial" | "Financeiro" | "Gestão de pessoas / RH" | "Sistema";
 }
 
+/**
+ * Menu essencial: as rotas avançadas continuam existindo, mas deixam de disputar
+ * atenção com o trabalho diário. A gestão ainda encontra administração em Sistema.
+ */
 const NAV: NavItem[] = [
-  { grupo: "Produção jurídica", to: "/documentos", label: "Documentos e petições", icon: FileText, modulo: "documentos" },
   { grupo: "Início", to: "/", label: "Painel inicial", icon: LayoutDashboard },
+
+  { grupo: "Clientes e atendimentos", to: "/clientes", label: "Clientes", icon: Users, modulo: "clientes" },
+  { grupo: "Clientes e atendimentos", to: "/atendimentos", label: "Atendimentos", icon: MessageCircle, modulo: "clientes" },
+
+  { grupo: "Produção jurídica", to: "/controladoria", label: "Controladoria", icon: ClipboardCheck, modulo: "controladoria" },
   { grupo: "Produção jurídica", to: "/processos", label: "Processos", icon: Briefcase, modulo: "processos" },
   { grupo: "Produção jurídica", to: "/ferramentas/publicacoes-pje", label: "Intimações", icon: Bell, modulo: "processos" },
-  { grupo: "Produção jurídica", to: "/controladoria", label: "Controladoria", icon: ClipboardCheck, modulo: "controladoria" },
-  { grupo: "Escritório virtual", to: "/escritorio", label: "Escritório Virtual", icon: Bot },
   { grupo: "Produção jurídica", to: "/agenda", label: "Agenda e prazos", icon: Calendar },
+  { grupo: "Produção jurídica", to: "/documentos", label: "Peças e documentos", icon: FileText, modulo: "documentos" },
   { grupo: "Produção jurídica", to: "/diligencias", label: "Diligências", icon: Scale },
-  { grupo: "Clientes", to: "/clientes", label: "Clientes", icon: Users, modulo: "clientes" },
+
+  { grupo: "Comercial", to: "/comercial", label: "Atendimento comercial", icon: MessageCircle },
   { grupo: "Comercial", to: "/comercial/contratacoes", label: "Contratações", icon: Handshake },
-  { grupo: "Comercial", to: "/comercial/modelos", label: "Modelos e regras", icon: FileText },
-  ...MENUS.map((menu): NavItem => ({ grupo: "Marketing", to: `/marketing?secao=${menu.itens[0][0]}`, label: menu.nome, icon: ({"Visão Geral":LayoutDashboard,"Planejamento":Calendar,"Concorrentes":Users,"Produção":FileText,"Aprovações":ClipboardCheck,"Campanhas":Megaphone,"Resultados":BarChart3} as Record<string,typeof LayoutDashboard>)[menu.nome]??LayoutDashboard, modulo: "marketing" })),
-  { grupo: "Financeiro", to: "/financeiro", label: "Visão financeira", icon: DollarSign, modulo: "financeiro" },
+  { grupo: "Comercial", to: "/comercial/modelos", label: "Modelos e regras", icon: FileText, gestorOnly: true },
+
+  { grupo: "Financeiro", to: "/financeiro", label: "Financeiro", icon: DollarSign, modulo: "financeiro" },
   { grupo: "Gestão de pessoas / RH", to: "/equipe", label: "Equipe e RH", icon: UserCog, modulo: "equipe" },
-  { grupo: "Sistema", to: "/ferramentas", label: "Ferramentas", icon: Wrench },
+
+  { grupo: "Sistema", to: "/escritorio", label: "Escritório virtual", icon: Bot, gestorOnly: true },
+  { grupo: "Sistema", to: "/marketing", label: "Marketing", icon: Megaphone, modulo: "marketing", gestorOnly: true },
+  { grupo: "Sistema", to: "/ferramentas", label: "Ferramentas", icon: Wrench, gestorOnly: true },
 ];
-const GRUPOS = ["Início", "Escritório virtual", "Clientes", "Comercial", "Produção jurídica", "Marketing", "Financeiro", "Gestão de pessoas / RH", "Sistema"] as const;
+
+const GRUPOS = [
+  "Início",
+  "Clientes e atendimentos",
+  "Produção jurídica",
+  "Comercial",
+  "Financeiro",
+  "Gestão de pessoas / RH",
+  "Sistema",
+] as const;
 
 /**
  * Item de menu adaptado a estado recolhido/expandido.
@@ -147,7 +166,7 @@ function SidebarContent({
   const { data: comercial } = useComercial();
   const isEstagiaria = roles.includes("estagiario");
   const location = useLocation();
-  const grupoDaRota = location.pathname === "/marketing" ? "Marketing" : GRUPOS.find((grupo) =>
+  const grupoDaRota = GRUPOS.find((grupo) =>
     NAV.some((item) => item.grupo === grupo && (
       item.to === "/" ? location.pathname === "/" :
       location.pathname === item.to || location.pathname.startsWith(item.to + "/")
@@ -199,7 +218,7 @@ function SidebarContent({
         <nav className={cn("flex-1 overflow-y-auto scrollbar-thin py-4 space-y-1", collapsed ? "px-1" : "px-3")}>
           {GRUPOS.map((grupo) => {
             const itens = NAV.filter((item) => item.grupo === grupo).filter((item) => {
-              if (item.grupo === "Escritório virtual") return isGestor;
+              if (item.gestorOnly && !isGestor) return false;
               if (item.grupo === "Comercial") return item.to === "/comercial/modelos" ? !!comercial?.permissoes.gerenciar : !!(comercial?.permissoes.visualizar || comercial?.permissoes.financeiro_visualizar);
               if (isEstagiaria && item.to === "/") return false;
               return !item.modulo || hasPermission(item.modulo, "visualizar");
@@ -228,9 +247,7 @@ function SidebarContent({
                 {aberto && (
                   <div className="space-y-1">
                     {itens.map((item) => {
-                      const isActive = item.grupo === "Marketing"
-                        ? location.pathname === "/marketing" && MENUS.find((menu) => menu.itens.some(([id]) => id === (new URLSearchParams(location.search).get("secao") || "visao")))?.nome === item.label
-                        : item.to === "/" || item.to === "/comercial"
+                      const isActive = item.to === "/" || item.to === "/comercial"
                         ? location.pathname === item.to
                         : location.pathname === item.to || location.pathname.startsWith(item.to + "/");
                       return <SidebarItem key={item.to} to={item.to} label={item.label} icon={item.icon} collapsed={collapsed} isActive={isActive} onNavigate={onNavigate} />;
