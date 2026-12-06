@@ -114,6 +114,9 @@ jobs:
           node tests/agentes/telegram-conversa-sql.mjs
           node tests/agentes/manu-entregas-sql.mjs
 
+      - name: Validar pré-processual e mutirão (Juris One)
+        run: node tests/juris-one/preprocessual-sql.mjs
+
       - name: Validar biblioteca e produção jurídica
         run: |
           npm run test:legislacao

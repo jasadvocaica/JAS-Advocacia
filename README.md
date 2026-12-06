@@ -1,4 +1,9 @@
-# Faithful Screen Craft — Sistema de Gestão Jurídica
+# Juris One — Sistema de Gestão Jurídica (Juliana Araújo Advocacia)
+
+> Desenvolvido em conjunto por Claude Code e OpenAI Codex. **Antes de contribuir, leia `AGENTS.md`.**
+> Situação atual: `docs/PROJECT_STATUS.md` · Roadmap: `docs/ROADMAP.md` · Implantação: `docs/DEPLOYMENT.md`.
+>
+> Novidades da Fase 2: **Central pré-processual** (`/pre-processual`) e **Operação Escritório em Dia** (`/escritorio-em-dia`).
 
 Sistema web completo para escritórios de advocacia, com três portais distintos (interno, parceiro e cliente) e integração com Supabase.
 

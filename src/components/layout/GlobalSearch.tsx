@@ -17,9 +17,14 @@ import {
   ClipboardCheck,
   FileText,
   Loader2,
+  FolderKanban,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { termoSeguro } from "@/lib/busca";
+import { db } from "@/lib/casos";
+
+interface CasoBusca { id: string; titulo: string; tipo_acao: string; clientes: { nome: string } | null }
 
 interface ResultadoBusca {
   id: string;
@@ -33,6 +38,7 @@ interface ResultadosAgrupados {
   processos: ResultadoBusca[];
   tarefas: ResultadoBusca[];
   documentos: ResultadoBusca[];
+  casos: ResultadoBusca[];
 }
 
 const VAZIO: ResultadosAgrupados = {
@@ -40,7 +46,9 @@ const VAZIO: ResultadosAgrupados = {
   processos: [],
   tarefas: [],
   documentos: [],
+  casos: [],
 };
+
 
 export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
   const [open, setOpen] = useState(false);
@@ -72,7 +80,7 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
 
   // Busca com debounce
   useEffect(() => {
-    const q = termo.trim();
+    const q = termoSeguro(termo);
     if (q.length < 2) {
       setResultados(VAZIO);
       setCarregando(false);
@@ -87,13 +95,19 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
       // O módulo de peças fica fora da navegação comum nesta etapa.
       const podeDocumentos = false;
 
+      const podeCasos = podeClientes || podeProcessos || podeControladoria;
       const ilike = `%${q}%`;
+      // CPF/CNPJ: aceita digitação com ou sem pontuação.
+      const digitos = q.replace(/\D/g, "");
+      const filtroCliente = digitos.length >= 3 && digitos.length !== q.length
+        ? `nome.ilike.${ilike},cpf_cnpj.ilike.${ilike},cpf_cnpj.ilike.%${digitos}%`
+        : `nome.ilike.${ilike},cpf_cnpj.ilike.${ilike}`;
       const promessas = await Promise.all([
         podeClientes
           ? supabase
               .from("clientes")
               .select("id, nome, cpf_cnpj")
-              .or(`nome.ilike.${ilike},cpf_cnpj.ilike.${ilike}`)
+              .or(filtroCliente)
               .limit(6)
           : Promise.resolve({ data: [] as any[] }),
         podeProcessos
@@ -119,9 +133,16 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
               .ilike("titulo", ilike)
               .limit(6)
           : Promise.resolve({ data: [] as any[] }),
+        podeCasos
+          ? db
+              .from("casos_juridicos")
+              .select("id, titulo, tipo_acao, etapa, clientes(nome)")
+              .or(`titulo.ilike.${ilike},tipo_acao.ilike.${ilike}`)
+              .limit(6)
+          : Promise.resolve({ data: [] as CasoBusca[] }),
       ]);
 
-      const [resClientes, resProcessos, resTarefas, resDocs] = promessas;
+      const [resClientes, resProcessos, resTarefas, resDocs, resCasos] = promessas;
 
       setResultados({
         clientes: (resClientes.data ?? []).map((c: any) => ({
@@ -149,6 +170,13 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
           subtitulo: d.categoria,
           rota: `/documentos/pecas/${d.id}`,
         })),
+        // Sem a migration aplicada a consulta falha e simplesmente não há resultados.
+        casos: (((resCasos as { data: unknown }).data ?? []) as CasoBusca[]).map((c) => ({
+          id: c.id,
+          titulo: `${c.clientes?.nome ?? "Cliente"} · ${c.titulo}`,
+          subtitulo: c.tipo_acao,
+          rota: `/pre-processual?caso=${c.id}`,
+        })),
       });
       setCarregando(false);
     }, 250);
@@ -168,7 +196,8 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
     resultados.clientes.length +
     resultados.processos.length +
     resultados.tarefas.length +
-    resultados.documentos.length;
+    resultados.documentos.length +
+    resultados.casos.length;
 
   return (
     <>
@@ -185,7 +214,7 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
         </kbd>
       </Button>
 
-      <CommandDialog open={open} onOpenChange={setOpen}>
+      <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false}>
         <CommandInput
           placeholder="Buscar clientes, processos, tarefas, documentos..."
           value={termo}
@@ -302,6 +331,26 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
                           {r.subtitulo}
                         </div>
                       )}
+                    </div>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
+          {resultados.casos.length > 0 && (
+            <>
+              <CommandSeparator />
+              <CommandGroup heading="Casos pré-processuais">
+                {resultados.casos.map((r) => (
+                  <CommandItem
+                    key={`caso-${r.id}`}
+                    value={`caso-${r.id}-${r.titulo}`}
+                    onSelect={() => irPara(r.rota)}
+                  >
+                    <FolderKanban className="w-4 h-4 mr-2 text-muted-foreground" />
+                    <div className="flex-1 min-w-0">
+                      <div className="truncate">{r.titulo}</div>
+                      {r.subtitulo && <div className="text-xs text-muted-foreground truncate">{r.subtitulo}</div>}
                     </div>
                   </CommandItem>
                 ))}
