@@ -183,7 +183,7 @@ export default function Controladoria() {
     const hoje = startOfDay(new Date());
     const em7 = addDays(hoje, 7);
     let atrasados = 0, hojeC = 0, semana = 0, total = 0;
-    itens.forEach((it) => {
+    filtrados.forEach((it) => {
       if (it.status === "concluido" || it.status === "cancelado") return;
       total++;
       const v = new Date(it.data_vencimento);
@@ -192,7 +192,7 @@ export default function Controladoria() {
       else if (isWithinInterval(v, { start: hoje, end: em7 })) semana++;
     });
     return { atrasados, hoje: hojeC, semana, total };
-  }, [itens]);
+  }, [filtrados]);
 
   // Agrupamento da agenda
   const grupos = useMemo(() => {
@@ -278,16 +278,20 @@ export default function Controladoria() {
         <div className="min-w-0">
           <h1 className="font-display text-2xl sm:text-3xl tracking-tight">Controladoria Jurídica</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Organize a produção e acompanhe o fluxo das atividades.
+            Veja primeiro o que precisa ser feito hoje e acompanhe os próximos prazos.
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <Button variant="ghost" size="sm" asChild className="gap-2 text-muted-foreground hover:text-foreground">
-            <Link to="/controladoria/performance"><BarChart3 className="w-4 h-4" /> Performance</Link>
-          </Button>
-          <Button variant="ghost" size="sm" asChild className="gap-2 text-muted-foreground hover:text-foreground">
-            <Link to="/fluxos"><Workflow className="w-4 h-4" /> Fluxos</Link>
-          </Button>
+          {isGestor && (
+            <>
+              <Button variant="ghost" size="sm" asChild className="gap-2 text-muted-foreground hover:text-foreground">
+                <Link to="/controladoria/performance"><BarChart3 className="w-4 h-4" /> Performance</Link>
+              </Button>
+              <Button variant="ghost" size="sm" asChild className="gap-2 text-muted-foreground hover:text-foreground">
+                <Link to="/fluxos"><Workflow className="w-4 h-4" /> Fluxos</Link>
+              </Button>
+            </>
+          )}
           {podeCriar && (
             <Button onClick={abrirNovo} className="gap-2">
               <Plus className="w-4 h-4" /> Nova atividade
@@ -306,7 +310,7 @@ export default function Controladoria() {
 
       {/* Eventos desta semana */}
       <div className="mb-6">
-        <EventosSemanaCard itens={itens} onSelecionar={selecionarItem} />
+        <EventosSemanaCard itens={filtrados} onSelecionar={selecionarItem} />
       </div>
 
       {/* Filtros */}
@@ -371,10 +375,10 @@ export default function Controladoria() {
       )}
 
       {/* Conteúdo */}
-      <Tabs defaultValue="kanban" className="space-y-4">
+      <Tabs defaultValue="agenda" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="kanban" className="gap-2"><LayoutGrid className="w-4 h-4" />Quadro</TabsTrigger>
-          <TabsTrigger value="agenda" className="gap-2"><List className="w-4 h-4" />Lista</TabsTrigger>
+          <TabsTrigger value="agenda" className="gap-2"><List className="w-4 h-4" />Minha fila</TabsTrigger>
+          <TabsTrigger value="kanban" className="gap-2"><LayoutGrid className="w-4 h-4" />Quadro da equipe</TabsTrigger>
         </TabsList>
 
 
