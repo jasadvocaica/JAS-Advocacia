@@ -4,7 +4,11 @@
 
 ## Em andamento
 - Nenhuma tarefa aberta por este agente após este commit. Próximo passo depende da gestora:
-  backup + aplicar migration + merge (ver `docs/DEPLOYMENT.md`).
+  backup + aplicar as **duas** migrations (`20261206210000` e depois `20261206230000`) + merge
+  (ver `docs/DEPLOYMENT.md`).
+- Último lote (06/12): "Meus casos para acompanhar", atualização rápida do acompanhamento, lista de
+  contratos sem encaminhamento, casos na busca global e correções da busca. Validado: tsc, 772
+  testes, teste SQL, build e teste de interface com dados sintéticos.
 
 ## Diagnóstico da auditoria (Fase 1)
 

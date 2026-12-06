@@ -75,7 +75,7 @@ Retorna somente contagens agregadas (sem dados pessoais); exige usuária interna
 | `nao_conferido` … `aguardando_gestora` | Contagem por situação (sem registro = não conferido) |
 | `percentual_regularizacao` | regularizados ÷ total de clientes ativos × 100 (1 casa) |
 | `sem_conferente` | Cadastros não regularizados sem colaboradora atribuída |
-| `contratos_identificados` | `honorarios_contratos` com status ≠ cancelado |
+| `contratos_identificados` | `honorarios_contratos` com status fora de cancelado/encerrado/rescindido |
 | `contratos_sem_encaminhamento` | Contratos acima sem `processo_id` **e** sem caso vinculado |
 | `casos_ativos` | Casos fora de `protocolado`/`encerrado` |
 | `casos_documentacao_pendente` | Ativos em `documentacao_pendente` ou motivo `documentacao_incompleta` |
@@ -85,6 +85,13 @@ Retorna somente contagens agregadas (sem dados pessoais); exige usuária interna
 | `casos_risco` | Ativos com `risco_juridico` |
 | `casos_prontos_protocolo` | Etapa `pronto_protocolo` |
 | `por_conferente` | Por colaboradora: total do lote, regularizados, com pendência |
+
+## Lista — `mutirao_contratos_sem_encaminhamento(_limite, _deslocamento)`
+
+Migration `20261206230000_juris_one_contratos_sem_encaminhamento.sql` (depende da anterior).
+Mesmo critério do indicador `contratos_sem_encaminhamento`. Devolve só identificação (contrato,
+cliente, tipo, assinatura, status, total) — sem valores financeiros. Paginada (máx. 200 por
+chamada). Exige gestora ou interna ativa com `clientes:visualizar`.
 
 ## Testes de banco
 

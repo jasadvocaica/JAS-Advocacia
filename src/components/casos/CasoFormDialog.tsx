@@ -21,12 +21,14 @@ interface Contrato { id: string; tipo: string; data_assinatura: string | null; s
 const NENHUM = "__nenhum__";
 
 export function CasoFormDialog({
-  open, onOpenChange, caso, clienteInicial, onSalvo,
+  open, onOpenChange, caso, clienteInicial, contratoInicialId, onSalvo,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   caso?: CasoJuridico | null;
   clienteInicial?: { id: string; nome: string };
+  /** Pré-seleciona o contrato (ex.: vindo da lista de contratos sem encaminhamento). */
+  contratoInicialId?: string;
   onSalvo?: (id: string) => void;
 }) {
   const { equipe } = useEquipeInterna();
@@ -45,12 +47,14 @@ export function CasoFormDialog({
       setF(formDeCaso(caso));
       setNomeCliente(caso.clientes?.nome ?? "");
     } else {
-      setF(formVazio({ cliente_id: clienteInicial?.id ?? "" }));
+      setF(formVazio({ cliente_id: clienteInicial?.id ?? "", contrato_id: contratoInicialId ?? "" }));
       setNomeCliente(clienteInicial?.nome ?? "");
     }
     db.from("catalogo_servicos").select("id, nome, area").order("nome").limit(500)
       .then(({ data }) => setServicos((data ?? []) as Servico[]));
-  }, [open, caso, clienteInicial]);
+  // Depende de valores primitivos: objetos recriados pelo componente pai não podem apagar o que está sendo digitado.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, caso?.id, clienteInicial?.id, clienteInicial?.nome, contratoInicialId]);
 
   useEffect(() => {
     if (!open || !f.cliente_id) { setContratos([]); return; }

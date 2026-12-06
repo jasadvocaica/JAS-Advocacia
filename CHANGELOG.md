@@ -2,6 +2,19 @@
 
 Formato: data — branch — resumo. Itens mais recentes no topo.
 
+## 2026-12-06 — `claude/nifty-hopper-r21jce` — Melhorias para o mutirão
+### Adicionado
+- Card **Meus casos para acompanhar** no "Meu dia" e no Painel operacional (vencidos e próximos 3 dias).
+- **Atualização rápida** do acompanhamento na ficha do caso (próxima providência + data, atalhos +2/+7/+15 dias).
+- **Contratos sem encaminhamento**: o indicador do Escritório em Dia agora abre a lista paginada,
+  com "Registrar caso" já vinculando cliente e contrato. Migration aditiva
+  `20261206230000_juris_one_contratos_sem_encaminhamento.sql` (RPC sem valores financeiros).
+- Busca global (Ctrl+K) passa a encontrar **casos pré-processuais**.
+### Corrigido
+- Busca global escondia resultados do servidor (ex.: busca por CPF com pontuação) por causa do
+  filtro local do componente — desativado (`shouldFilter={false}`).
+- Termos com vírgula ou parênteses quebravam a consulta da busca global (`src/lib/busca.ts`).
+
 ## 2026-12-06 — `claude/nifty-hopper-r21jce` — Juris One Fase 1 e 2 (núcleo do mutirão)
 ### Adicionado
 - Migration aditiva `20261206210000_juris_one_preprocessual_mutirao.sql`: `casos_juridicos`,

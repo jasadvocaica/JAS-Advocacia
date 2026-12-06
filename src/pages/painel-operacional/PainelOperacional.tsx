@@ -10,6 +10,7 @@ import { MuralBlocoTopo } from "@/components/mural/MuralBlocoTopo";
 import { CardPontoOperacional } from "@/components/ponto/CardPontoOperacional";
 import { ProximoEventoCard } from "./components/ProximoEventoCard";
 import { ComentariosNovosCard } from "./components/ComentariosNovosCard";
+import { MeusCasosCard } from "@/components/casos/MeusCasosCard";
 
 const PAINEIS = {
   comercial: { papel: "Comercial e atendimento", render: PainelValeska },
@@ -18,7 +19,7 @@ const PAINEIS = {
 } as const;
 
 export default function PainelOperacional() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const { itens, loading, error, ultimaCarga, recarregar } = useMeusItens();
 
   const nome = profile?.nome ?? "Equipe";
@@ -41,6 +42,7 @@ export default function PainelOperacional() {
       </div>
       <ComentariosNovosCard />
       <ProximoEventoCard />
+      {user?.id && <MeusCasosCard userId={user.id} />}
       <MuralBlocoTopo />
       {error && (
         <div className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">

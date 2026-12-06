@@ -38,6 +38,7 @@ let pagina;
   ];
   const rpcs = [];
   const inseridos = [];
+  const atualizados = [];
 
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   await context.addInitScript(({ user, uid }) => {
@@ -73,6 +74,7 @@ let pagina;
     }
     else if (table === "casos_juridicos") {
       if (req.method() === "POST") { const b = req.postDataJSON(); inseridos.push(b); result = { id: "novo-1" }; }
+      else if (req.method() === "PATCH") { atualizados.push(req.postDataJSON()); result = []; }
       else if (url.searchParams.get("id")) result = object ? casos[0] : [casos[0]];
       else result = casos;
       headers["content-range"] = `0-${casos.length - 1}/${casos.length}`;
@@ -91,6 +93,21 @@ let pagina;
         { cliente_id: "c-a2", nome: "João Sintético", cpf_cnpj: null, situacao: "pendencia", conferente_id: estag, lote: "Lote 1", observacao: "Falta comprovante de endereço", atualizado_em: null },
       ];
       headers["content-range"] = "0-1/2";
+    } else if (table === "mutirao_contratos_sem_encaminhamento") {
+      result = [
+        { contrato_id: "k-1", cliente_id: "c-a4", cliente_nome: "Paulo Sintético", tipo: "fixo_parcelado", data_assinatura: "2026-09-10", status: "ativo", total: 2 },
+        { contrato_id: "k-2", cliente_id: "c-a5", cliente_nome: "Rita Sintética", tipo: "exito", data_assinatura: "2026-10-02", status: "ativo", total: 2 },
+      ];
+    } else if (table === "clientes" && req.method() === "GET") {
+      result = [
+        { id: "c-a1", nome: "Maria Sintética", cpf_cnpj: "12345678900", email: "maria@example.invalid", telefones: [], whatsapp: "65999990001", ativo: true, status: "ativo", origem: "indicacao", nascimento: "1958-03-10", criado_em: now.toISOString(), advogado_responsavel_id: uid, estado: "MT", tipo_pessoa: "fisica" },
+        { id: "c-a2", nome: "João Sintético", cpf_cnpj: "98765432100", email: null, telefones: [], whatsapp: "65999990002", ativo: true, status: "ativo", origem: "instagram", nascimento: "1971-07-22", criado_em: now.toISOString(), advogado_responsavel_id: uid, estado: "MT", tipo_pessoa: "fisica" },
+        { id: "c-a3", nome: "Ana Sintética", cpf_cnpj: "11122233344", email: "ana@example.invalid", telefones: [], whatsapp: null, ativo: true, status: "ativo", origem: "site", nascimento: "1990-01-05", criado_em: now.toISOString(), advogado_responsavel_id: uid, estado: "SP", tipo_pessoa: "fisica" },
+      ];
+      const fid = url.searchParams.get("id");
+      if (fid?.startsWith("eq.")) result = result.filter((c) => c.id === fid.slice(3));
+      if (object) result = result[0] ?? null;
+      headers["content-range"] = `0-${Math.max(0, (Array.isArray(result) ? result.length : 1) - 1)}/${Array.isArray(result) ? result.length : 1}`;
     } else if (path.includes("/rpc/")) { rpcs.push(table); result = table === "mutirao_distribuir_lote" ? 1 : null; }
     else if (object) result = null;
     await route.fulfill({ status: req.method() === "POST" && !path.includes("/rpc/") ? 201 : 200, contentType: "application/json", headers, body: JSON.stringify(result) });
@@ -149,6 +166,56 @@ let pagina;
   await page.getByRole("checkbox", { name: "Selecionar Maria Sintética" }).click();
   await page.getByRole("button", { name: "Distribuir lote" }).click();
   await page.getByRole("dialog").getByText("Distribuir lote de conferência").waitFor();
+
+  // 5b. Contratos sem encaminhamento → registrar caso com cliente e contrato preenchidos
+  await page.keyboard.press("Escape");
+  await page.goto(`${BASE}/escritorio-em-dia`);
+  await page.getByRole("button", { name: /Contratos sem encaminhamento/ }).click();
+  await page.getByText("Paulo Sintético").waitFor();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${OUT}/07-contratos-sem-encaminhamento.png` });
+  await page.getByRole("button", { name: "Registrar caso" }).first().click();
+  await page.getByRole("dialog", { name: "Novo caso contratado" }).getByText("Paulo Sintético").waitFor();
+  await page.keyboard.press("Escape");
+
+  // 5c. Atualização rápida do acompanhamento na ficha do caso
+  await page.goto(`${BASE}/pre-processual?caso=a1`);
+  await page.getByText("Atualizar acompanhamento").waitFor();
+  await page.getByRole("button", { name: "+7 dias" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await page.waitForTimeout(300);
+  assert.ok(atualizados.some((b) => b.data_acompanhamento && b.proxima_providencia), "atualização rápida envia providência e data");
+
+  // 5d. Meu dia com os casos da pessoa
+  await page.goto(`${BASE}/`);
+  await page.getByText("Meus casos para acompanhar").waitFor();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${OUT}/08-meu-dia.png`, fullPage: true });
+
+  // 5e. Busca global encontra casos
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder(/Buscar/).last().fill("Silva, BPC");
+  await page.getByText("Casos pré-processuais").waitFor();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${OUT}/09-busca-global.png` });
+  // Busca por CPF com pontuação: o cliente encontrado pelo servidor não pode ser escondido pelo filtro local.
+  await page.getByPlaceholder(/Buscar/).last().fill("123.456.789-00");
+  await page.getByRole("option", { name: /Maria Sintética/ }).first().waitFor();
+  await page.keyboard.press("Escape");
+
+  // 5f. Telas existentes, para visão geral
+  await page.goto(`${BASE}/clientes`);
+  await page.getByText("Ana Sintética").first().waitFor();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${OUT}/10-clientes.png`, fullPage: true });
+  await page.goto(`${BASE}/clientes/c-a1`);
+  await page.getByRole("tab", { name: "Casos" }).click();
+  await page.getByText("Casos contratados").waitFor();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${OUT}/11-ficha-cliente-casos.png`, fullPage: true });
+  await page.goto(`${BASE}/controladoria`);
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${OUT}/12-controladoria.png`, fullPage: true });
 
   // 6. Mobile
   await page.setViewportSize({ width: 390, height: 844 });

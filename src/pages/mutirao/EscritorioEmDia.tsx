@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/EmptyState";
+import { ContratosSemEncaminhamentoDialog } from "@/components/casos/ContratosSemEncaminhamentoDialog";
 import { toast } from "sonner";
 import { AlertTriangle, ChevronLeft, ChevronRight, ExternalLink, Loader2, RefreshCw, Search, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -58,6 +59,7 @@ export default function EscritorioEmDia() {
   const [buscaAplicada, setBuscaAplicada] = useState("");
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
   const [distribuir, setDistribuir] = useState({ aberto: false, conferente: "", lote: "", salvando: false });
+  const [contratosAberto, setContratosAberto] = useState(false);
   const [obs, setObs] = useState<{ linha: Linha; situacao: SituacaoMutirao; texto: string } | null>(null);
 
   useEffect(() => { const h = setTimeout(() => setBuscaAplicada(busca.trim()), 300); return () => clearTimeout(h); }, [busca]);
@@ -168,7 +170,7 @@ export default function EscritorioEmDia() {
             <Kpi rotulo="Com pendência" valor={ind.pendencia} alerta={ind.pendencia > 0} />
             <Kpi rotulo="Aguardando gestora" valor={ind.aguardando_gestora} alerta={ind.aguardando_gestora > 0} />
             <Kpi rotulo="Contratos identificados" valor={ind.contratos_identificados} />
-            <Kpi rotulo="Contratos sem encaminhamento" valor={ind.contratos_sem_encaminhamento} alerta={ind.contratos_sem_encaminhamento > 0} />
+            <Kpi rotulo="Contratos sem encaminhamento" valor={ind.contratos_sem_encaminhamento} alerta={ind.contratos_sem_encaminhamento > 0} onClick={() => setContratosAberto(true)} />
             <Kpi rotulo="Casos c/ documentação pendente" valor={ind.casos_documentacao_pendente} to="/pre-processual" />
             <Kpi rotulo="Casos sem atualização (+7d)" valor={ind.casos_sem_atualizacao} to="/pre-processual?filtro=sem_atualizacao" alerta={ind.casos_sem_atualizacao > 0} />
             <Kpi rotulo="Casos com risco jurídico" valor={ind.casos_risco} to="/pre-processual?filtro=risco" alerta={ind.casos_risco > 0} />
@@ -318,6 +320,8 @@ export default function EscritorioEmDia() {
         </div>
       </Card>
 
+      <ContratosSemEncaminhamentoDialog open={contratosAberto} onOpenChange={setContratosAberto} onAlterado={carregarIndicadores} />
+
       <Dialog open={!!obs} onOpenChange={(v) => !v && setObs(null)}>
         <DialogContent>
           <DialogHeader>
@@ -363,12 +367,13 @@ export default function EscritorioEmDia() {
   );
 }
 
-function Kpi({ rotulo, valor, to, alerta }: { rotulo: string; valor: number; to?: string; alerta?: boolean }) {
+function Kpi({ rotulo, valor, to, alerta, onClick }: { rotulo: string; valor: number; to?: string; alerta?: boolean; onClick?: () => void }) {
   const corpo = (
-    <Card className={cn("p-3 h-full", to && "hover:border-primary transition-colors", alerta && "border-warning/60")}>
+    <Card className={cn("p-3 h-full text-left", (to || onClick) && "hover:border-primary transition-colors", alerta && "border-warning/60")}>
       <p className="text-xs text-muted-foreground leading-tight">{rotulo}</p>
       <p className={cn("text-2xl font-semibold mt-1", alerta && "text-warning")}>{valor}</p>
     </Card>
   );
+  if (onClick) return <button type="button" onClick={onClick} className="block w-full">{corpo}</button>;
   return to ? <Link to={to}>{corpo}</Link> : corpo;
 }

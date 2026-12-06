@@ -36,6 +36,8 @@ ordem não quebra nada, mas o recomendado é:
 2. **Aplicar a migration** `supabase/migrations/20261206210000_juris_one_preprocessual_mutirao.sql`:
    - Supabase → SQL Editor → colar o arquivo inteiro → Run. (É aditiva e reaplicável.)
    - ou `npx supabase db push` (aplica também migrations pendentes — confira a lista antes).
+   - **Depois**, aplicar também `supabase/migrations/20261206230000_juris_one_contratos_sem_encaminhamento.sql`
+     (lista de contratos sem encaminhamento; aditiva, só cria uma função).
 3. **Conferir** no SQL Editor:
    ```sql
    select count(*) from public.casos_juridicos;            -- 0

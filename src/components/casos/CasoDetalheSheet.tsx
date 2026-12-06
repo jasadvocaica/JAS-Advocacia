@@ -47,6 +47,7 @@ export function CasoDetalheSheet({
   const [nota, setNota] = useState("");
   const [protocolo, setProtocolo] = useState({ aberto: false, numero: "", tipo: "judicial", data: hojeISO(), salvando: false });
   const [tarefa, setTarefa] = useState({ aberto: false, titulo: "", responsavel_id: "", prazo: "", salvando: false });
+  const [rapido, setRapido] = useState({ providencia: "", data: "", salvando: false });
 
   const carregar = useCallback(async () => {
     if (!casoId) return;
@@ -66,6 +67,22 @@ export function CasoDetalheSheet({
   }, [casoId]);
 
   useEffect(() => { if (casoId) carregar(); else setCaso(null); }, [casoId, carregar]);
+  useEffect(() => {
+    setRapido({ providencia: caso?.proxima_providencia ?? "", data: caso?.data_acompanhamento ?? "", salvando: false });
+  }, [caso?.id, caso?.proxima_providencia, caso?.data_acompanhamento]);
+
+  async function salvarAcompanhamento() {
+    if (!casoId) return;
+    if (!rapido.providencia.trim() || !rapido.data) { toast.error("Informe a próxima providência e a data de acompanhamento."); return; }
+    setRapido((r) => ({ ...r, salvando: true }));
+    const { error } = await db.from("casos_juridicos")
+      .update({ proxima_providencia: rapido.providencia.trim(), data_acompanhamento: rapido.data })
+      .eq("id", casoId);
+    setRapido((r) => ({ ...r, salvando: false }));
+    if (error) { toast.error(mensagemErro(error)); return; }
+    toast.success("Acompanhamento atualizado.");
+    alterado();
+  }
 
   const alterado = () => { carregar(); onAlterado?.(); };
 
@@ -176,6 +193,27 @@ export function CasoDetalheSheet({
                     <Link to={`/processos/${caso.processo_id}`}><ExternalLink className="w-4 h-4 mr-1" /> Abrir processo</Link>
                   </Button>
                 )}
+              </div>
+            )}
+
+            {podeEditar && !finalizado && (
+              <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+                <p className="text-sm font-semibold">Atualizar acompanhamento</p>
+                <Input aria-label="Próxima providência" placeholder="Próxima providência" value={rapido.providencia}
+                  onChange={(e) => setRapido((r) => ({ ...r, providencia: e.target.value }))} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input aria-label="Acompanhar em" type="date" className="w-[170px]" value={rapido.data}
+                    onChange={(e) => setRapido((r) => ({ ...r, data: e.target.value }))} />
+                  {[2, 7, 15].map((d) => (
+                    <Button key={d} type="button" size="sm" variant="outline"
+                      onClick={() => setRapido((r) => ({ ...r, data: hojeISO(new Date(Date.now() + d * 86_400_000)) }))}>
+                      +{d} dias
+                    </Button>
+                  ))}
+                  <Button size="sm" className="ml-auto" onClick={salvarAcompanhamento} disabled={rapido.salvando}>
+                    {rapido.salvando && <Loader2 className="w-4 h-4 mr-1 animate-spin" />} Salvar
+                  </Button>
+                </div>
               </div>
             )}
 

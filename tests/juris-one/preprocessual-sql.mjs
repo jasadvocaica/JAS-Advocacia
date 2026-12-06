@@ -39,7 +39,7 @@ try {
       SELECT u = '${gestora}'::uuid OR u = '${advogada}'::uuid OR (u = '${estagiaria}'::uuid AND m = 'clientes' AND a = 'visualizar') $$;
     CREATE TABLE public.clientes(id uuid PRIMARY KEY, nome text, ativo boolean DEFAULT true, cpf_cnpj text);
     INSERT INTO public.clientes VALUES ('${cliA}','Cliente A',true,NULL),('${cliB}','Cliente B',true,NULL);
-    CREATE TABLE public.honorarios_contratos(id uuid PRIMARY KEY, cliente_id uuid, processo_id uuid, status text DEFAULT 'ativo');
+    CREATE TABLE public.honorarios_contratos(id uuid PRIMARY KEY, cliente_id uuid, processo_id uuid, status text DEFAULT 'ativo', tipo text DEFAULT 'fixo', data_assinatura date);
     INSERT INTO public.honorarios_contratos VALUES ('${contrato}','${cliA}',NULL,'ativo');
     CREATE TABLE public.cliente_atendimentos(id uuid PRIMARY KEY);
     CREATE TABLE public.catalogo_servicos(id uuid PRIMARY KEY);
@@ -53,8 +53,14 @@ try {
     GRANT SELECT ON public.clientes, public.processos TO authenticated;
   `);
   await db.exec(await readFile("supabase/migrations/20261206210000_juris_one_preprocessual_mutirao.sql", "utf8"));
+  await db.exec(await readFile("supabase/migrations/20261206230000_juris_one_contratos_sem_encaminhamento.sql", "utf8"));
   // Reaplicar não pode falhar (migration idempotente).
   await db.exec(await readFile("supabase/migrations/20261206210000_juris_one_preprocessual_mutirao.sql", "utf8"));
+
+  // --- Contratos sem encaminhamento: antes de existir caso, o contrato aparece na lista
+  const { rows: semEnc } = await as(estagiaria, () => db.query(`SELECT * FROM mutirao_contratos_sem_encaminhamento()`));
+  assert.equal(semEnc.length, 1); assert.equal(semEnc[0].cliente_nome, "Cliente A"); assert.equal(Number(semEnc[0].total), 1);
+  await as(externo, () => rejects(db.query(`SELECT * FROM mutirao_contratos_sem_encaminhamento()`), /Sem permissão/));
 
   // --- Regra: caso ativo exige responsável, próxima providência e data de acompanhamento
   await as(advogada, () => rejects(
@@ -149,6 +155,8 @@ try {
   const { rows: [{ ev }] } = await db.query(`SELECT count(*)::int AS ev FROM mutirao_eventos`);
   assert.equal(ev, 4);
 
+  const { rows: semEnc2 } = await as(estagiaria, () => db.query(`SELECT * FROM mutirao_contratos_sem_encaminhamento()`));
+  assert.equal(semEnc2.length, 0, "contrato com caso sai da lista");
   const { rows: [{ ind }] } = await as(estagiaria, () => db.query(`SELECT mutirao_indicadores() AS ind`));
   assert.equal(ind.total_clientes, 2);
   assert.equal(ind.regularizado, 1);

@@ -18,7 +18,7 @@ Legenda: ✅ concluído e testado · 🟡 parcial/existente a revisar · ⬜ pen
 - ✅ Central pré-processual (lista, Kanban, filtros, checklist, histórico, tarefas, protocolo)
 - 🟡 Processos com DataJud (existente)
 - 🟡 Tarefas: central única = Controladoria (existente); tarefa criada a partir do caso ✅
-- 🟡 Dashboard individual "Meu dia" (existente; incluir casos com acompanhamento vencido ⬜)
+- ✅ Dashboard individual "Meu dia" com "Meus casos para acompanhar" (vencidos e próximos 3 dias)
 - 🟡 Dashboard da gestora (existente — revisar critérios documentados ⬜)
 - ✅ Operação Escritório em Dia (indicadores, lotes, progresso individual/geral, situações)
 - ⬜ Aplicar migration em produção e validar com usuária real
