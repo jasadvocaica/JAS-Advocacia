@@ -65,6 +65,7 @@ export default function Controladoria() {
   const [editandoItem, setEditandoItem] = useState<ControladoriaItem | null>(null);
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
   const itemParam = searchParams.get("item");
+  const clienteParam = searchParams.get("cliente");
 
   // Leitura segura de filtros vindos por query param (ex.: Painel da Juliana).
   // Apenas leitura/visualização — nenhuma regra de negócio é alterada aqui.
@@ -100,13 +101,13 @@ export default function Controladoria() {
 
   // Quando o usuário logado faz parte da equipe, default = "meus itens"
   useEffect(() => {
-    if (!user?.id || equipe.length === 0) return;
+    if (!user?.id || equipe.length === 0 || clienteParam) return;
     if (filtroResponsavel !== "todos") return;
     if (equipe.some((m) => m.id === user.id)) {
       setFiltroResponsavel(user.id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, equipe.length]);
+  }, [user?.id, equipe.length, clienteParam]);
 
   async function loadItens() {
     setLoading(true);
@@ -151,6 +152,7 @@ export default function Controladoria() {
   const filtrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return itens.filter((it) => {
+      if (clienteParam && it.cliente_id !== clienteParam) return false;
       if (filtroTipo !== "todos" && it.tipo !== filtroTipo) return false;
       if (filtroPrioridade !== "todas" && it.prioridade !== filtroPrioridade) return false;
       if (etapaParam && etapaAtualDe(it) !== etapaParam) return false;
@@ -175,8 +177,18 @@ export default function Controladoria() {
       }
       return true;
     });
-  }, [itens, busca, filtroTipo, filtroPrioridade, filtroResponsavel, etapaParam, prazoParam]);
+  }, [itens, busca, filtroTipo, filtroPrioridade, filtroResponsavel, etapaParam, prazoParam, clienteParam]);
 
+
+  const clienteFiltradoNome = clienteParam
+    ? itens.find((item) => item.cliente_id === clienteParam)?.cliente?.nome ?? "cliente selecionado"
+    : null;
+
+  function limparFiltroCliente() {
+    const next = new URLSearchParams(searchParams);
+    next.delete("cliente");
+    setSearchParams(next, { replace: true });
+  }
 
   // Métricas rápidas
   const stats = useMemo(() => {
@@ -312,6 +324,21 @@ export default function Controladoria() {
       <div className="mb-6">
         <EventosSemanaCard itens={filtrados} onSelecionar={selecionarItem} />
       </div>
+
+      {clienteParam && (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Filtro por cliente</p>
+            <p className="truncate font-medium">{clienteFiltradoNome}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" asChild>
+              <Link to={`/clientes/${clienteParam}`}>Abrir ficha</Link>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={limparFiltroCliente}>Ver toda a Controladoria</Button>
+          </div>
+        </div>
+      )}
 
       {/* Filtros */}
       <div className="rounded-xl border border-border/70 bg-card p-3 mb-4 flex flex-col lg:flex-row gap-2.5">
