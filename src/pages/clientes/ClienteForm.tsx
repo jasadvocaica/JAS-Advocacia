@@ -62,6 +62,7 @@ export default function ClienteForm() {
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [mostrarCadastroCompleto, setMostrarCadastroCompleto] = useState(Boolean(id));
   const [responsaveisJuridicos, setResponsaveisJuridicos] = useState<Profile[]>([]);
   const [cpfErro, setCpfErro] = useState<string | null>(null);
   const [duplicados, setDuplicados] = useState<Array<{ id: string; nome: string; cpf_cnpj: string | null; whatsapp: string | null; status: string }>>([]);
@@ -500,6 +501,27 @@ export default function ClienteForm() {
       </Button>
       <PageHeader title={isEdit ? "Editar cliente" : "Novo cliente"} />
 
+      {!isEdit && (
+        <Card className="p-4 border-primary/25 bg-primary/[0.03]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="font-medium">Cadastro rápido</p>
+              <p className="text-sm text-muted-foreground">
+                Para começar, informe identificação e contato. Os demais dados podem ser completados depois.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant={mostrarCadastroCompleto ? "secondary" : "outline"}
+              size="sm"
+              onClick={() => setMostrarCadastroCompleto((atual) => !atual)}
+            >
+              {mostrarCadastroCompleto ? "Ocultar dados complementares" : "Preencher cadastro completo"}
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {rascunhoRestaurado && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-md border border-gold/40 bg-gold/10 text-sm">
           <div className="flex items-start gap-2">
@@ -558,7 +580,7 @@ export default function ClienteForm() {
               </div>
             )}
           </div>
-          {isFisica && (
+          {mostrarCadastroCompleto && isFisica && (
             <div className="sm:col-span-3 space-y-2">
               <Label>Nome social</Label>
               <Input value={form.nome_social} onChange={(e) => update({ nome_social: e.target.value })} placeholder="Opcional" />
@@ -588,7 +610,7 @@ export default function ClienteForm() {
               </div>
             )}
           </div>
-          {isFisica && (
+          {mostrarCadastroCompleto && isFisica && (
             <>
               <div className="sm:col-span-2 space-y-2">
                 <Label>Data de nascimento</Label>
@@ -614,6 +636,7 @@ export default function ClienteForm() {
         </div>
       </Card>
 
+      {mostrarCadastroCompleto && <>
       {/* TRIAGEM INICIAL COM IA */}
       <Card className="p-6 space-y-4 border-primary/30 bg-primary/[0.03]">
         <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -792,6 +815,8 @@ export default function ClienteForm() {
         </Card>
       )}
 
+      </>}
+
       {/* CONTATO */}
       <Card className="p-6 space-y-4">
         <h3 className="font-display text-xl">Contato</h3>
@@ -809,6 +834,7 @@ export default function ClienteForm() {
             <Input type="email" value={form.email} onChange={(e) => update({ email: e.target.value })} />
           </div>
 
+          {mostrarCadastroCompleto && <>
           <div className="sm:col-span-2 space-y-2">
             <Label>CEP</Label>
             <Input
@@ -854,6 +880,7 @@ export default function ClienteForm() {
               <Input placeholder="Telefone" value={formatPhone(form.contato_emergencia_telefone)} onChange={(e) => update({ contato_emergencia_telefone: e.target.value })} />
             </div>
           </div>
+          </>}
         </div>
       </Card>
 
@@ -883,7 +910,7 @@ export default function ClienteForm() {
       )}
 
       {/* GESTÃO INTERNA */}
-      <Card className="p-6 space-y-4">
+      {mostrarCadastroCompleto && <Card className="p-6 space-y-4">
         <h3 className="font-display text-xl">Gestão interna</h3>
         <div className="grid sm:grid-cols-6 gap-4">
           <div className="sm:col-span-2 space-y-2">
@@ -927,7 +954,7 @@ export default function ClienteForm() {
             <Textarea rows={4} value={form.observacoes} onChange={(e) => update({ observacoes: e.target.value })} placeholder="Informações privadas, não aparecem em documentos impressos..." />
           </div>
         </div>
-      </Card>
+      </Card>}
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={() => navigate(isEdit ? `/clientes/${id}` : "/clientes")}>Cancelar</Button>
