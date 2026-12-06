@@ -20,6 +20,7 @@ export interface Profile {
   ativo: boolean;
   primeiro_acesso: boolean;
   tipo_portal: "interno" | "cliente" | "parceiro";
+  painel_operacional: "comercial" | "suporte" | "producao" | null;
 }
 
 interface AuthContextValue {

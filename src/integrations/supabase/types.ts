@@ -8466,6 +8466,7 @@ export type Database = {
           id: string
           nome: string
           oab: string | null
+          painel_operacional: string | null
           primeiro_acesso: boolean
           telefone: string | null
           tipo_portal: string
@@ -8479,6 +8480,7 @@ export type Database = {
           id: string
           nome: string
           oab?: string | null
+          painel_operacional?: string | null
           primeiro_acesso?: boolean
           telefone?: string | null
           tipo_portal?: string
@@ -8492,6 +8494,7 @@ export type Database = {
           id?: string
           nome?: string
           oab?: string | null
+          painel_operacional?: string | null
           primeiro_acesso?: boolean
           telefone?: string | null
           tipo_portal?: string
