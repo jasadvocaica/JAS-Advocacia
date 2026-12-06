@@ -176,6 +176,13 @@ export default function ClienteDetalhe() {
                 <Link to={`/processos/novo?cliente=${id}`}><Briefcase className="w-4 h-4" /> Novo processo</Link>
               </Button>
             )}
+            {hasPermission("controladoria", "visualizar") && (
+              <Button variant="outline" size="sm" className="w-full" asChild>
+                <Link to={`/controladoria?cliente=${cliente.id}`}>
+                  <ListChecks className="w-4 h-4" /> Ver na Controladoria
+                </Link>
+              </Button>
+            )}
             {hasPermission("controladoria", "criar") && (
               <Button
                 variant="outline"
@@ -183,7 +190,7 @@ export default function ClienteDetalhe() {
                 className="w-full"
                 onClick={() => setNovaTarefaAberto(true)}
               >
-                <ListChecks className="w-4 h-4" /> Nova tarefa
+                <Plus className="w-4 h-4" /> Nova atividade
               </Button>
             )}
             {podeEditar && (
