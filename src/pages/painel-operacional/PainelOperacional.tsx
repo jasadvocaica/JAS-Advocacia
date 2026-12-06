@@ -1,5 +1,4 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { usePreviewMode } from "@/contexts/PreviewModeContext";
 import { useMeusItens } from "./hooks/useMeusItens";
 import { HeaderPainel } from "./components/HeaderPainel";
 import { PainelValeska } from "./views/PainelValeska";
@@ -12,35 +11,25 @@ import { CardPontoOperacional } from "@/components/ponto/CardPontoOperacional";
 import { ProximoEventoCard } from "./components/ProximoEventoCard";
 import { ComentariosNovosCard } from "./components/ComentariosNovosCard";
 
-const EMAILS = {
-  valeska: "valeska@julianaaraujoadvocacia.com",
-  esther: "esther@julianaaraujoadvocacia.com",
-  lana: "lanapriscila@julianaaraujoadvocacia.com",
-};
+const PAINEIS = {
+  comercial: { papel: "Comercial e atendimento", render: PainelValeska },
+  suporte: { papel: "Suporte e pesquisa", render: PainelEsther },
+  producao: { papel: "Operacional e processual", render: PainelLana },
+} as const;
 
 export default function PainelOperacional() {
-  const { profile, isGestor } = useAuth();
-  const { preview } = usePreviewMode();
+  const { profile } = useAuth();
   const { itens, loading, error, ultimaCarga, recarregar } = useMeusItens();
 
-  // Em modo preview de estagiária (apenas gestor), usa a identidade simulada para escolher a view.
-  const previewEstagiaria = isGestor && preview?.tipo === "estagiaria" ? preview : null;
-  const email = (previewEstagiaria?.email ?? profile?.email ?? "").toLowerCase();
-  const nome = previewEstagiaria?.nome ?? profile?.nome ?? "Estagiária";
-
-  let papel = "Painel operacional";
-  let view: React.ReactNode = <ListaMeusItens itens={itens} />;
-
-  if (email === EMAILS.valeska) {
-    papel = "Comercial e atendimento";
-    view = <PainelValeska itens={itens} />;
-  } else if (email === EMAILS.esther) {
-    papel = "Suporte e pesquisa";
-    view = <PainelEsther itens={itens} />;
-  } else if (email === EMAILS.lana) {
-    papel = "Operacional e processual";
-    view = <PainelLana itens={itens} />;
-  }
+  const nome = profile?.nome ?? "Equipe";
+  const configuracao = profile?.painel_operacional
+    ? PAINEIS[profile.painel_operacional]
+    : null;
+  const papel = configuracao?.papel ?? "Painel operacional";
+  const PainelConfigurado = configuracao?.render;
+  const view = PainelConfigurado
+    ? <PainelConfigurado itens={itens} />
+    : <ListaMeusItens itens={itens} />;
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
