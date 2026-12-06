@@ -12,10 +12,12 @@
 
 # Os bundles do Vite possuem hash no nome. Cache longo reduz requisicoes
 # repetidas a /assets e evita acionar protecoes de volume da hospedagem.
+<IfModule mod_setenvif.c>
+  SetEnvIf Request_URI "^/assets/" vite_asset=1
+</IfModule>
+
 <IfModule mod_headers.c>
-  <FilesMatch "^assets/.*\.(?:js|css|woff2?|png|jpe?g|gif|svg|webp|avif)$">
-    Header set Cache-Control "public, max-age=31536000, immutable"
-  </FilesMatch>
+  Header set Cache-Control "public, max-age=31536000, immutable" env=vite_asset
 
   # O HTML precisa ser revalidado para sempre apontar para o bundle mais novo.
   <FilesMatch "^index\.html$">
