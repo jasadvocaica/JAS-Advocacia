@@ -61,8 +61,6 @@ const SORT_PRESETS: { v: SortPreset; l: string; key: SortKey; dir: SortDir }[] =
   { v: "nome_desc", l: "Nome (Z → A)", key: "nome", dir: "desc" },
   { v: "criado_desc", l: "Cadastro mais recente", key: "criado_em", dir: "desc" },
   { v: "criado_asc", l: "Cadastro mais antigo", key: "criado_em", dir: "asc" },
-  { v: "processos_desc", l: "Mais processos", key: "processos", dir: "desc" },
-  { v: "tarefas_desc", l: "Mais tarefas abertas", key: "tarefas", dir: "desc" },
   { v: "status_asc", l: "Status (A → Z)", key: "status", dir: "asc" },
   { v: "aniversario_asc", l: "Próximo aniversário", key: "nascimento", dir: "asc" },
 ];
@@ -93,6 +91,7 @@ export default function ClientesList() {
   const [search, setSearch] = useState("");
   const [statusFiltro, setStatusFiltro] = useState<string>("ativo");
   const [loading, setLoading] = useState(true);
+  const [loadingResumo, setLoadingResumo] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("nome");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
@@ -111,32 +110,6 @@ export default function ClientesList() {
     const list = (data ?? []) as Cliente[];
     setClientes(list);
 
-    const ids = list.map((c) => c.id);
-    if (ids.length) {
-      const hoje = new Date().toISOString().slice(0, 10);
-      const [procsRes, tarefasRes] = await Promise.all([
-        supabase.from("processos").select("cliente_id").in("cliente_id", ids),
-        supabase
-          .from("controladoria_itens")
-          .select("cliente_id, status, data_vencimento")
-          .in("cliente_id", ids)
-          .in("status", ["pendente", "em_andamento", "aguardando"]),
-      ]);
-      const counts: Record<string, number> = {};
-      (procsRes.data ?? []).forEach((p: any) => { counts[p.cliente_id] = (counts[p.cliente_id] ?? 0) + 1; });
-      setContagemProcessos(counts);
-
-      const tcounts: Record<string, { abertas: number; atrasadas: number }> = {};
-      (tarefasRes.data ?? []).forEach((t: any) => {
-        if (!t.cliente_id) return;
-        const cur = tcounts[t.cliente_id] ?? { abertas: 0, atrasadas: 0 };
-        cur.abertas += 1;
-        const dv = (t.data_vencimento ?? "").slice(0, 10);
-        if (dv && dv < hoje) cur.atrasadas += 1;
-        tcounts[t.cliente_id] = cur;
-      });
-      setTarefasPorCliente(tcounts);
-    }
     setLoading(false);
   };
 
@@ -216,6 +189,60 @@ export default function ClientesList() {
   const startIdx = (currentPage - 1) * pageSize;
   const endIdx = Math.min(startIdx + pageSize, filtered.length);
   const paginated = filtered.slice(startIdx, endIdx);
+  const paginaIds = paginated.map((cliente) => cliente.id).join(",");
+
+  // Os indicadores operacionais são carregados somente para os registros
+  // visíveis. Isso evita consultar todos os processos e todas as tarefas do
+  // escritório a cada abertura da lista de clientes.
+  useEffect(() => {
+    const ids = paginaIds ? paginaIds.split(",") : [];
+    if (!ids.length) {
+      setContagemProcessos({});
+      setTarefasPorCliente({});
+      setLoadingResumo(false);
+      return;
+    }
+
+    let cancelado = false;
+    setLoadingResumo(true);
+
+    (async () => {
+      const hoje = new Date().toISOString().slice(0, 10);
+      const [procsRes, tarefasRes] = await Promise.all([
+        supabase.from("processos").select("cliente_id").in("cliente_id", ids),
+        supabase
+          .from("controladoria_itens")
+          .select("cliente_id, status, data_vencimento")
+          .in("cliente_id", ids)
+          .in("status", ["pendente", "em_andamento", "aguardando"]),
+      ]);
+
+      if (cancelado) return;
+
+      const counts: Record<string, number> = {};
+      (procsRes.data ?? []).forEach((processo: any) => {
+        if (processo.cliente_id) counts[processo.cliente_id] = (counts[processo.cliente_id] ?? 0) + 1;
+      });
+
+      const tcounts: Record<string, { abertas: number; atrasadas: number }> = {};
+      (tarefasRes.data ?? []).forEach((tarefa: any) => {
+        if (!tarefa.cliente_id) return;
+        const atual = tcounts[tarefa.cliente_id] ?? { abertas: 0, atrasadas: 0 };
+        atual.abertas += 1;
+        const vencimento = (tarefa.data_vencimento ?? "").slice(0, 10);
+        if (vencimento && vencimento < hoje) atual.atrasadas += 1;
+        tcounts[tarefa.cliente_id] = atual;
+      });
+
+      setContagemProcessos(counts);
+      setTarefasPorCliente(tcounts);
+      setLoadingResumo(false);
+    })();
+
+    return () => {
+      cancelado = true;
+    };
+  }, [paginaIds]);
 
   const SortHeader = ({ k, children, align }: { k: SortKey; children: React.ReactNode; align?: "right" }) => {
     const active = sortKey === k;
@@ -341,7 +368,9 @@ export default function ClientesList() {
                 <TableHead className="h-11">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contato</span>
                 </TableHead>
-                <TableHead className="h-11"><SortHeader k="processos">Processos</SortHeader></TableHead>
+                <TableHead className="h-11">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Processos</span>
+                </TableHead>
                 <TableHead className="h-11">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tarefas</span>
                 </TableHead>
@@ -433,7 +462,9 @@ export default function ClientesList() {
                       )}
                     </TableCell>
                     <TableCell>
-                      {numProcs > 0 ? (
+                      {loadingResumo ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                      ) : numProcs > 0 ? (
                         <Badge variant="secondary" className="font-mono tabular-nums">
                           {numProcs}
                         </Badge>
@@ -443,6 +474,9 @@ export default function ClientesList() {
                     </TableCell>
                     <TableCell>
                       {(() => {
+                        if (loadingResumo) {
+                          return <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />;
+                        }
                         const t = tarefasPorCliente[c.id];
                         if (!t || t.abertas === 0) {
                           return <span className="text-muted-foreground/40 text-xs">—</span>;
