@@ -269,7 +269,8 @@ export default function ProcessoForm() {
 
     const { data: processoId, error } = await comRetry(async () =>
       await supabase.rpc("salvar_processo_com_partes", {
-        _processo_id: id ?? null,
+        // Processo novo vai sem id; a função do banco aceita vazio (o tipo gerado não mostra isso).
+        _processo_id: (id ?? null) as string,
         _processo: payload,
         _partes: partesValidas,
       }),

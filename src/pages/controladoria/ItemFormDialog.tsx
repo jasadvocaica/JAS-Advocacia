@@ -322,7 +322,8 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
 
     const { data: savedId, error } = await comRetry(async () =>
       await supabase.rpc("salvar_item_controladoria", {
-        _item_id: isEdit && item ? item.id : null,
+        // Item novo vai sem id; a função do banco aceita vazio (o tipo gerado não mostra isso).
+        _item_id: (isEdit && item ? item.id : null) as string,
         _item: payload,
         _corresponsaveis: coResponsaveis,
       }),
