@@ -239,7 +239,7 @@ export default function Login() {
                       </button>
                     </div>
                     <p className="text-[11px] text-muted-foreground">
-                      Primeiro acesso? Use a senha inicial enviada pelo escritório (geralmente seu primeiro nome + 123#).
+                      Primeiro acesso? Use a senha inicial que o escritório enviou para você.
                     </p>
                   </div>
                   <Button type="submit" variant="gold" size="lg" className="w-full" disabled={loadingCliente}>
