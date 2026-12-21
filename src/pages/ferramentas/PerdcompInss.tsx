@@ -274,7 +274,7 @@ function Secao({
     <Card className="overflow-hidden">
       <div className="flex items-center gap-3 border-b border-gold/30 bg-gradient-to-r from-primary to-primary/80 px-5 py-3">
         {step && (
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-bold text-primary">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-bold text-white">
             {step}
           </span>
         )}
