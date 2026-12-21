@@ -55,4 +55,7 @@ describe("montarAtualizacaoCadastro", () => {
     expect(Object.keys(r.erros).sort()).toEqual(["cpf_cnpj", "nascimento", "whatsapp"]);
     expect(r.payload).toEqual({});
   });
+  it("não pede data de nascimento de empresa (CNPJ)", () => {
+    expect(faltasNoCadastro({ cpf_cnpj: "11222333000181", whatsapp: "65999990000" })).toEqual([]);
+  });
 });

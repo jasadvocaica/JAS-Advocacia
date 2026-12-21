@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { jobParado, DICA_PARADO } from "@/lib/job-parado";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -93,7 +94,7 @@ export default function HistoricoImportacoes() {
       if (j.status === "concluido") c.ok += 1;
       else if (j.status === "concluido_parcial") c.parcial += 1;
       else if (j.status === "erro") c.erro += 1;
-      else if (j.status === "processando" || j.status === "aguardando") c.processando += 1;
+      else if ((j.status === "processando" || j.status === "aguardando") && !jobParado(j)) c.processando += 1;
     }
     return c;
   }, [jobs]);
@@ -238,7 +239,11 @@ function LinhaJob({ job }: { job: IeJob }) {
         </span>
       </TableCell>
       <TableCell>
-        <Badge variant={STATUS_VARIANT[job.status]}>{STATUS_LABEL[job.status]}</Badge>
+        {jobParado(job) ? (
+          <Badge variant="outline" title={DICA_PARADO}>Parada</Badge>
+        ) : (
+          <Badge variant={STATUS_VARIANT[job.status]}>{STATUS_LABEL[job.status]}</Badge>
+        )}
       </TableCell>
       <TableCell className="text-right">
         <div className="flex items-center justify-end gap-1">

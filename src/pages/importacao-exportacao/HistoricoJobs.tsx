@@ -7,6 +7,7 @@ import { useIeJobs, urlAssinadaIe } from "./useIeJobs";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { IeJobStatus } from "./types";
+import { jobParado, DICA_PARADO } from "@/lib/job-parado";
 
 const STATUS_COR: Record<IeJobStatus, "default" | "secondary" | "destructive" | "outline"> = {
   aguardando: "outline",
@@ -64,7 +65,11 @@ export function HistoricoJobs() {
                     {job.registros_erro > 0 && ` · ${job.registros_erro} com erro`}
                   </p>
                 </div>
-                <Badge variant={STATUS_COR[job.status]}>{STATUS_LABEL[job.status]}</Badge>
+                {jobParado(job) ? (
+                  <Badge variant="outline" title={DICA_PARADO}>Parada</Badge>
+                ) : (
+                  <Badge variant={STATUS_COR[job.status]}>{STATUS_LABEL[job.status]}</Badge>
+                )}
                 {job.arquivo_saida_url && job.status !== "expirado" && (
                   <Button size="sm" variant="outline" onClick={() => baixar(job.arquivo_saida_url!)}>
                     <Download className="w-3 h-3 mr-1" /> Baixar
