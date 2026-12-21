@@ -681,7 +681,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
                       className="flex items-center gap-2 rounded-lg px-1 py-1 text-xs transition-colors hover:bg-muted/60"
                     >
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: AREA_COLORS[i % AREA_COLORS.length] }} />
-                      <span className="flex-1 truncate capitalize">{a.area}</span>
+                      <span className="flex-1 truncate">{AREA_LABEL[a.area] ?? a.area}</span>
                       <span className="tabular-nums text-muted-foreground">{a.total} · {pct}%</span>
                     </Link>
                   );

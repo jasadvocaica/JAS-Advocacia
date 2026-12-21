@@ -32,6 +32,7 @@ import { ConsultarDatajudLoteDialog } from "@/pages/importacao-exportacao/import
 import { StatusBadge } from "@/components/processos/StatusBadge";
 import { BulkActionsBar } from "./BulkActionsBar";
 import { toast } from "sonner";
+import { AREA_LABEL } from "@/lib/catalogo-servicos";
 
 export default function ProcessosList() {
   const { hasPermission } = useAuth();
@@ -577,7 +578,7 @@ export default function ProcessosList() {
                 <TableCell className="text-sm max-w-[220px] truncate" title={parteContraria(p)}>{parteContraria(p)}</TableCell>
                 <TableCell className="text-sm">
                   <div>{p.tipo_acao ?? "—"}</div>
-                  <div className="text-xs text-muted-foreground capitalize">{p.area_direito ?? p.tipo}</div>
+                  <div className="text-xs text-muted-foreground">{AREA_LABEL[p.area_direito] ?? p.area_direito ?? (p.tipo === "administrativo" ? "Administrativo" : "Judicial")}</div>
                 </TableCell>
                 <TableCell className="text-sm">
                   <div>{p.tribunal_sigla ?? "—"}</div>
