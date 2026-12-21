@@ -18,7 +18,8 @@ export function faltasNoCadastro(c: DadosCadastroBasico): FaltaCadastro[] {
   if (!preenchido(c.cpf_cnpj)) faltas.push("CPF/CNPJ");
   const temFone = preenchido(c.whatsapp) || (c.telefones ?? []).some((t) => preenchido(t));
   if (!temFone) faltas.push("Telefone");
-  if (!c.nascimento) faltas.push("Nascimento");
+  const ehEmpresa = (c.cpf_cnpj ?? "").replace(/\D/g, "").length === 14;
+  if (!c.nascimento && !ehEmpresa) faltas.push("Nascimento");
   return faltas;
 }
 
