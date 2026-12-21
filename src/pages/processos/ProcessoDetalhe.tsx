@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import ChecklistDiligenciasTab from "./ChecklistDiligenciasTab";
 import ClienteVeTab from "./ClienteVeTab";
+import HonorariosProcessoTab from "./HonorariosProcessoTab";
+import { linkBuscaPastaDrive } from "@/lib/pasta-drive";
 import { LinhaDoTempoProcesso } from "./LinhaDoTempoProcesso";
 import { formatBRL, formatCNJ, formatDate, formatDateTime } from "@/lib/format";
 import { textoLegivelPublicacao } from "@/lib/publicacao-texto";
@@ -971,14 +973,7 @@ export default function ProcessoDetalhe() {
 
             {/* Financeiro */}
             <TabsContent value="financeiro" className="mt-4">
-              <Card>
-                <EmptyState
-                  icon={DollarSign}
-                  title="Nenhum lançamento financeiro"
-                  description="Registre os honorários, parcelas e rateios deste caso."
-                  actions={[{ label: "Lançar honorário", icon: Plus, to: "/financeiro/contratos" }]}
-                />
-              </Card>
+              <HonorariosProcessoTab processoId={proc.id} clienteId={proc.cliente_id} />
             </TabsContent>
 
             {/* Documentos */}
@@ -986,8 +981,9 @@ export default function ProcessoDetalhe() {
               <Card>
                 <EmptyState
                   icon={Folder}
-                  title="Pasta do cliente vazia"
-                  description="Adicione os documentos do caso assim que o módulo for ativado."
+                  title="Documentos do caso"
+                  description="Os documentos deste cliente ficam na pasta dele no Google Drive."
+                  actions={linkBuscaPastaDrive(proc.clientes?.nome) ? [{ label: "Abrir pasta no Drive", icon: Folder, to: linkBuscaPastaDrive(proc.clientes?.nome)!, externo: true }] : []}
                 />
               </Card>
             </TabsContent>

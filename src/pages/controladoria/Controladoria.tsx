@@ -17,6 +17,7 @@ import {
 import { formatDateTime, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { registrarErro } from "@/lib/telemetria";
+import { ehPautaMarketing, useMostrarMarketing } from "@/lib/pautas-marketing";
 import {
   ControladoriaItem, TIPO_LABELS, STATUS_LABELS, PRIORIDADE_LABELS,
   TIPO_CLASS, STATUS_CLASS, PRIORIDADE_CLASS, KANBAN_COLUMNS, TipoItem, StatusItem, Prioridade,
@@ -56,6 +57,8 @@ export default function Controladoria() {
   const [busca, setBusca] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipo>("todos");
   const [filtroPrioridade, setFiltroPrioridade] = useState<FiltroPrioridade>("todas");
+  // Pautas de marketing não são prazo jurídico: ficam fora da fila, salvo se a pessoa pedir.
+  const [mostrarMarketing, setMostrarMarketing] = useMostrarMarketing();
   // "todos" | "sem" | <user_id>
   const [filtroResponsavel, setFiltroResponsavel] = useState<string>(
     () => searchParams.get("responsavel") || "todos",
@@ -153,6 +156,8 @@ export default function Controladoria() {
     const q = busca.trim().toLowerCase();
     return itens.filter((it) => {
       if (clienteParam && it.cliente_id !== clienteParam) return false;
+      // Um link direto para o item sempre mostra o item, mesmo sendo de marketing.
+      if (!mostrarMarketing && ehPautaMarketing(it.titulo) && it.id !== itemParam) return false;
       if (filtroTipo !== "todos" && it.tipo !== filtroTipo) return false;
       if (filtroPrioridade !== "todas" && it.prioridade !== filtroPrioridade) return false;
       if (etapaParam && etapaAtualDe(it) !== etapaParam) return false;
@@ -177,7 +182,12 @@ export default function Controladoria() {
       }
       return true;
     });
-  }, [itens, busca, filtroTipo, filtroPrioridade, filtroResponsavel, etapaParam, prazoParam, clienteParam]);
+  }, [itens, busca, filtroTipo, filtroPrioridade, filtroResponsavel, etapaParam, prazoParam, clienteParam, mostrarMarketing, itemParam]);
+
+  const pautasMarketingAbertas = useMemo(
+    () => itens.filter((it) => ehPautaMarketing(it.titulo) && it.status !== "concluido" && it.status !== "cancelado").length,
+    [itens],
+  );
 
 
   const clienteFiltradoNome = clienteParam
@@ -365,6 +375,19 @@ export default function Controladoria() {
             {Object.entries(PRIORIDADE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
           </SelectContent>
         </Select>
+        {pautasMarketingAbertas > 0 && (
+          <Button
+            type="button"
+            variant={mostrarMarketing ? "default" : "outline"}
+            className="w-full lg:w-auto gap-2 shrink-0"
+            aria-pressed={mostrarMarketing}
+            onClick={() => setMostrarMarketing(!mostrarMarketing)}
+            title="As pautas de marketing não são prazos jurídicos"
+          >
+            {mostrarMarketing ? "Esconder pautas de marketing" : "Mostrar pautas de marketing"}
+            <Badge variant="secondary" className="font-mono tabular-nums">{pautasMarketingAbertas}</Badge>
+          </Button>
+        )}
       </div>
 
       {/* Chips de responsável */}
@@ -376,7 +399,7 @@ export default function Controladoria() {
             label="Todos"
           />
           {equipe.map((m) => {
-            const count = itens.filter((i) => i.responsavel_id === m.id && i.status !== "concluido" && i.status !== "cancelado").length;
+            const count = itens.filter((i) => i.responsavel_id === m.id && i.status !== "concluido" && i.status !== "cancelado" && (mostrarMarketing || !ehPautaMarketing(i.titulo))).length;
             return (
               <ChipResp
                 key={m.id}
@@ -561,10 +584,10 @@ function ItemRow({ item, onClick, onAcaoBia, currentUserId, onDelete, podeExclui
     const { error } = await supabase.rpc("reagendar_sync_google_calendar", { _item_id: item.id });
     setReagendandoAgenda(false);
     if (error) {
-      toast.error("Não foi possível reagendar o Google Calendar", { description: error.message });
+      toast.error("Não foi possível enviar para o Google Agenda", { description: error.message });
       return;
     }
-    toast.success("Sincronização com a agenda reagendada");
+    toast.success("Enviando para o Google Agenda");
     window.setTimeout(onAcaoBia, 1800);
   }
 
@@ -632,8 +655,17 @@ function ItemRow({ item, onClick, onAcaoBia, currentUserId, onDelete, podeExclui
               </button>
             </span>
           ) : item.status !== "concluido" && item.status !== "cancelado" ? (
-            <span className="inline-flex items-center gap-1 text-warning" title="Aguardando retorno da integração com o Google Calendar">
-              <Clock className="w-3 h-3" /> Agenda pendente
+            <span className="inline-flex items-center gap-1 text-warning" title="O sistema ainda não recebeu a confirmação do Google Agenda para esta atividade">
+              <Clock className="w-3 h-3" /> Ainda não está no Google Agenda
+              <button
+                type="button"
+                onClick={reagendarAgenda}
+                disabled={reagendandoAgenda}
+                className="inline-flex items-center gap-1 underline underline-offset-2 disabled:opacity-50"
+              >
+                <RefreshCw className={cn("w-3 h-3", reagendandoAgenda && "animate-spin")} />
+                Enviar agora
+              </button>
             </span>
           ) : null}
         </div>

@@ -77,3 +77,22 @@ export const FERRAMENTA_LABEL: Record<FerramentaAtendimento, string> = {
   publicacoes_pje: "Publicações PJe",
   manual: "Manual",
 };
+
+/** Abre uma ficha de atendimento em branco para o cliente e devolve o id dela. */
+export async function criarFichaEmBranco(clienteId: string, userId: string | null | undefined): Promise<string> {
+  const { data, error } = await supabase
+    .from("cliente_atendimentos")
+    .insert({
+      cliente_id: clienteId,
+      titulo: "Nova ficha de atendimento",
+      resumo: "",
+      origem: "manual",
+      ferramenta: "manual",
+      status: "rascunho",
+      criado_por: userId ?? null,
+    })
+    .select("id")
+    .maybeSingle();
+  if (error || !data) throw new Error(error?.message ?? "Falha ao criar a ficha");
+  return data.id as string;
+}

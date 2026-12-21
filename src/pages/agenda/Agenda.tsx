@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { ehPautaMarketing, useMostrarMarketing } from "@/lib/pautas-marketing";
 import {
   ChevronLeft, ChevronRight, Plus, RefreshCcw, MapPin, Clock, ExternalLink, Loader2, CalendarDays,
 } from "lucide-react";
@@ -49,7 +50,9 @@ export default function Agenda() {
   const podeCriar = hasPermission("controladoria", "criar");
 
   const [mesRef, setMesRef] = useState(() => new Date());
-  const [eventos, setEventos] = useState<GcalEvent[]>([]);
+  const [todosEventos, setTodosEventos] = useState<GcalEvent[]>([]);
+  const [idsMarketing, setIdsMarketing] = useState<Set<string>>(new Set());
+  const [mostrarMarketing, setMostrarMarketing] = useMostrarMarketing();
   const [loading, setLoading] = useState(false);
   const [diaSelecionado, setDiaSelecionado] = useState<Date>(new Date());
   const [visualizacao, setVisualizacao] = useState<"sistema" | "google">("sistema");
@@ -66,7 +69,8 @@ export default function Agenda() {
         .or(`and(data_vencimento.gte.${inicio.toISOString()},data_vencimento.lt.${addDays(fim, 1).toISOString()}),and(prazo_conferido.eq.true,data_prazo_judicial.gte.${format(inicio, "yyyy-MM-dd")},data_prazo_judicial.lte.${format(fim, "yyyy-MM-dd")})`)
         .order("data_vencimento");
       if (error) throw error;
-      setEventos((data ?? []).map((item) => {
+      setIdsMarketing(new Set((data ?? []).filter((item) => ehPautaMarketing(item.titulo)).map((item) => item.id)));
+      setTodosEventos((data ?? []).map((item) => {
         const horario = horarioEvento(item);
         return {
           id: item.id,
@@ -99,6 +103,12 @@ export default function Agenda() {
     return () => { void supabase.removeChannel(canal); window.removeEventListener("focus", aoFocar); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mesRef, visualizacao]);
+
+  // Pautas de marketing ficam fora da agenda jurídica, salvo se a pessoa pedir para ver.
+  const eventos = useMemo(
+    () => (mostrarMarketing ? todosEventos : todosEventos.filter((e) => !idsMarketing.has(e.id))),
+    [todosEventos, idsMarketing, mostrarMarketing],
+  );
 
   const dias = useMemo(() => {
     const inicio = startOfWeek(startOfMonth(mesRef), { weekStartsOn: 0 });
@@ -166,6 +176,20 @@ export default function Agenda() {
           Agenda Google
         </Button>
       </div>
+
+      {visualizacao === "sistema" && idsMarketing.size > 0 && (
+        <Button
+          type="button"
+          size="sm"
+          variant={mostrarMarketing ? "default" : "outline"}
+          aria-pressed={mostrarMarketing}
+          onClick={() => setMostrarMarketing(!mostrarMarketing)}
+          className="gap-2"
+        >
+          {mostrarMarketing ? "Esconder pautas de marketing" : "Mostrar pautas de marketing"}
+          <Badge variant="secondary" className="font-mono tabular-nums">{idsMarketing.size}</Badge>
+        </Button>
+      )}
 
       {visualizacao === "google" ? (
         <Card className="overflow-hidden">

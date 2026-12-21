@@ -8,7 +8,12 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Settings, RefreshCw, ChevronDown } from "lucide-react";
-import { contexto, carregarItens, tabela } from "./api";
+import { contexto, carregarItens, tabela, operar } from "./api";
+import { toast } from "sonner";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   MENUS,
   SECOES,
@@ -81,6 +86,10 @@ export default function Marketing() {
   const [arquivados, setArquivados] = useState(false);
   const [kanban, setKanban] = useState(true);
   const [selecionado, setSelecionado] = useState<string>();
+  // Aprovação em lote: só nas Aprovações, só para quem pode aprovar, nunca para planejamentos.
+  const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
+  const [confirmarLote, setConfirmarLote] = useState(false);
+  const [aprovandoLote, setAprovandoLote] = useState(false);
   const [editar, setEditar] = useState(false);
   const [novo, setNovo] = useState<Tipo>();
   const [abaGravacao, setAbaGravacao] = useState(false);
@@ -156,7 +165,48 @@ export default function Marketing() {
     ? "Supervisione aprovações, prazos e resultados."
     : "Organize sua rotina, planeje e produza os materiais do escritório.";
   const nomes = Object.fromEntries(ctx.usuarios.map((u) => [u.id, u.nome]));
+  const podeMarcarEmLote = (i: Item) =>
+    secao === "aprovacoes" && ctx.permissoes.aprovar && i.status === "aguardando_aprovacao" && i.tipo !== "planejamento";
+  const alternarMarcada = (id: string) =>
+    setMarcadas((atual) => {
+      const nova = new Set(atual);
+      if (nova.has(id)) nova.delete(id);
+      else nova.add(id);
+      return nova;
+    });
+  async function aprovarEmLote() {
+    const alvos = itens.filter((i) => marcadas.has(i.id) && podeMarcarEmLote(i));
+    setAprovandoLote(true);
+    let ok = 0;
+    const falhas: string[] = [];
+    for (const alvo of alvos) {
+      try {
+        await operar("decidir", { id: alvo.id, versao: alvo.versao, resultado: "aprovado", justificativa: "" });
+        ok += 1;
+      } catch {
+        falhas.push(alvo.titulo);
+      }
+    }
+    setAprovandoLote(false);
+    setConfirmarLote(false);
+    setMarcadas(new Set());
+    if (ok) toast.success(`${ok} aprovada(s)`);
+    if (falhas.length) toast.error(`${falhas.length} não foram aprovadas`, { description: falhas.slice(0, 3).join(" · ") });
+    recarregar();
+  }
   const Cartao = ({ i }: { i: Item }) => (
+    <div className="relative">
+    {podeMarcarEmLote(i) && (
+      <label className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-md bg-card/90 px-1.5 py-1 text-xs text-muted-foreground">
+        <input
+          type="checkbox"
+          checked={marcadas.has(i.id)}
+          onChange={() => alternarMarcada(i.id)}
+          aria-label={`Marcar ${i.titulo} para aprovar em lote`}
+        />
+        Lote
+      </label>
+    )}
     <button
       className="w-full text-left rounded-lg border bg-card p-4 hover:border-primary transition-colors space-y-2"
       onClick={() => abrir(i)}
@@ -182,6 +232,7 @@ export default function Marketing() {
         </p>
       )}
     </button>
+    </div>
   );
   return (
     <div className="space-y-5">
@@ -532,6 +583,53 @@ export default function Marketing() {
                     Supervisão da equipe exige autorização.
                   </p>
                 )}
+              {secao === "aprovacoes" && ctx.permissoes.aprovar && filtrados.some(podeMarcarEmLote) && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 p-3 text-sm">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setMarcadas(new Set(filtrados.filter(podeMarcarEmLote).map((i) => i.id)))}
+                  >
+                    Marcar todas ({filtrados.filter(podeMarcarEmLote).length})
+                  </Button>
+                  {marcadas.size > 0 && (
+                    <>
+                      <Button size="sm" onClick={() => setConfirmarLote(true)} disabled={aprovandoLote}>
+                        Aprovar {marcadas.size} marcada(s)
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setMarcadas(new Set())}>
+                        Desmarcar
+                      </Button>
+                    </>
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    Planejamentos e pedidos de ajuste continuam um a um.
+                  </span>
+                </div>
+              )}
+              <AlertDialog open={confirmarLote} onOpenChange={(o) => !aprovandoLote && setConfirmarLote(o)}>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Aprovar {marcadas.size} pauta(s)?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Cada uma fica registrada como aprovada por você, na versão atual. Aprovar o roteiro não substitui a
+                      aprovação do vídeo final.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <ul className="max-h-48 overflow-y-auto text-sm list-disc pl-5 space-y-1">
+                    {itens.filter((i) => marcadas.has(i.id)).map((i) => <li key={i.id}>{i.titulo}</li>)}
+                  </ul>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={aprovandoLote}>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                      disabled={aprovandoLote}
+                      onClick={(e) => { e.preventDefault(); void aprovarEmLote(); }}
+                    >
+                      {aprovandoLote ? "Aprovando..." : "Aprovar todas"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
               {secao === "aprovacoes" && !ctx.permissoes.aprovar && (
                 <p className="text-sm text-muted-foreground">
                   Acompanhe o andamento das submissões. As decisões são
