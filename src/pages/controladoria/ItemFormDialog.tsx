@@ -322,7 +322,8 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
 
     const { data: savedId, error } = await comRetry(async () =>
       await supabase.rpc("salvar_item_controladoria", {
-        _item_id: isEdit && item ? item.id : null,
+        // Item novo vai sem id; a função do banco aceita vazio (o tipo gerado não mostra isso).
+        _item_id: (isEdit && item ? item.id : null) as string,
         _item: payload,
         _corresponsaveis: coResponsaveis,
       }),
@@ -676,7 +677,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar mode="single" selected={dataIntimacao} onSelect={setDataIntimacao} initialFocus className={cn("p-3 pointer-events-auto")} />
+                      <Calendar mode="single" selected={dataIntimacao} onSelect={setDataIntimacao} autoFocus className={cn("p-3 pointer-events-auto")} />
                     </PopoverContent>
                   </Popover>
                 </div>
@@ -692,7 +693,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar mode="single" selected={dataPrazoJudicial} onSelect={setDataPrazoJudicial} initialFocus className={cn("p-3 pointer-events-auto")} />
+                      <Calendar mode="single" selected={dataPrazoJudicial} onSelect={setDataPrazoJudicial} autoFocus className={cn("p-3 pointer-events-auto")} />
                     </PopoverContent>
                   </Popover>
                 </div>
@@ -721,7 +722,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
-                <Calendar mode="single" selected={dataVencimento} onSelect={setDataVencimento} initialFocus className={cn("p-3 pointer-events-auto")} />
+                <Calendar mode="single" selected={dataVencimento} onSelect={setDataVencimento} autoFocus className={cn("p-3 pointer-events-auto")} />
               </PopoverContent>
             </Popover>
           </div>

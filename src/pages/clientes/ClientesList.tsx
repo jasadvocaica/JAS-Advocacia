@@ -14,7 +14,7 @@ import {
 import {
   Plus, Search, Eye, Pencil, Trash2, Cake, MessageCircle, Loader2,
   ArrowUpDown, ArrowUp, ArrowDown, Users, ListChecks, AlertTriangle,
-  ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ArrowDownAZ, KeyRound, MapPin, Merge, Sparkles, ClipboardList,
+  ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ArrowDownAZ, KeyRound, MapPin, Merge, Sparkles, ClipboardList, Briefcase, ClipboardCheck,
 } from "lucide-react";
 import AtivacaoPortalLoteDialog from "./AtivacaoPortalLoteDialog";
 import CadastrosPendentesDialog from "./CadastrosPendentesDialog";
@@ -92,6 +92,8 @@ export default function ClientesList() {
   const [search, setSearch] = useState("");
   const [statusFiltro, setStatusFiltro] = useState<string>("ativo");
   const [soIncompletos, setSoIncompletos] = useState(false);
+  const [soSemProcesso, setSoSemProcesso] = useState(false);
+  const [clientesComProcesso, setClientesComProcesso] = useState<Set<string> | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingResumo, setLoadingResumo] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -111,6 +113,10 @@ export default function ClientesList() {
     if (error) toast.error("Erro ao carregar clientes");
     const list = (data ?? []) as Cliente[];
     setClientes(list);
+
+    // Quem já tem processo ligado, para o filtro "Sem processo".
+    const { data: procs } = await supabase.from("processos").select("cliente_id");
+    setClientesComProcesso(new Set((procs ?? []).map((p: { cliente_id: string | null }) => p.cliente_id).filter(Boolean) as string[]));
 
     setLoading(false);
   };
@@ -143,6 +149,7 @@ export default function ClientesList() {
       if (ufFiltro === "SEM_UF" && (c.estado || "").trim()) return false;
       if (ufFiltro && ufFiltro !== "SEM_UF" && (c.estado || "").trim().toUpperCase() !== ufFiltro) return false;
       if (soIncompletos && faltasNoCadastro(c).length === 0) return false;
+      if (soSemProcesso && clientesComProcesso?.has(c.id)) return false;
       if (!q) return true;
       const matchTexto =
         normalize(c.nome).includes(q) ||
@@ -180,7 +187,7 @@ export default function ClientesList() {
       }
     });
     return sorted;
-  }, [clientes, search, statusFiltro, ufFiltro, soIncompletos, sortKey, sortDir, contagemProcessos, tarefasPorCliente]);
+  }, [clientes, search, statusFiltro, ufFiltro, soIncompletos, soSemProcesso, clientesComProcesso, sortKey, sortDir, contagemProcessos, tarefasPorCliente]);
 
   // Quantos clientes (no status escolhido) estão com o cadastro incompleto
   const totalIncompletos = useMemo(() => clientes.filter((c) => {
@@ -189,10 +196,19 @@ export default function ClientesList() {
     return faltasNoCadastro(c).length > 0;
   }).length, [clientes, statusFiltro]);
 
+  const totalSemProcesso = useMemo(() => {
+    if (!clientesComProcesso) return 0;
+    return clientes.filter((c) => {
+      const status = c.status ?? (c.ativo ? "ativo" : "inativo");
+      if (statusFiltro !== "todos" && status !== statusFiltro) return false;
+      return !clientesComProcesso.has(c.id);
+    }).length;
+  }, [clientes, statusFiltro, clientesComProcesso]);
+
   // Reset para a página 1 sempre que filtros, busca, ordenação ou tamanho mudarem
   useEffect(() => {
     setPage(1);
-  }, [search, statusFiltro, ufFiltro, soIncompletos, sortKey, sortDir, pageSize]);
+  }, [search, statusFiltro, ufFiltro, soIncompletos, soSemProcesso, sortKey, sortDir, pageSize]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -366,7 +382,7 @@ export default function ClientesList() {
             </SelectContent>
           </Select>
         </div>
-        {!loading && (totalIncompletos > 0 || soIncompletos) && (
+        {!loading && (totalIncompletos > 0 || soIncompletos || totalSemProcesso > 0 || soSemProcesso) && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -381,9 +397,28 @@ export default function ClientesList() {
               {soIncompletos ? "Mostrando só cadastros incompletos" : "Ver cadastros incompletos"}
               <Badge variant="secondary" className="ml-1 font-mono tabular-nums">{totalIncompletos}</Badge>
             </Button>
-            <span className="text-xs text-muted-foreground">
-              Falta CPF/CNPJ, telefone ou data de nascimento.
-            </span>
+            {clientesComProcesso && (
+              <Button
+                type="button"
+                size="sm"
+                variant={soSemProcesso ? "default" : "outline"}
+                className="h-8 gap-1.5"
+                aria-pressed={soSemProcesso}
+                onClick={() => setSoSemProcesso((v) => !v)}
+                title="Clientes que ainda não têm nenhum processo ligado"
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                {soSemProcesso ? "Mostrando só clientes sem processo" : "Ver clientes sem processo"}
+                <Badge variant="secondary" className="ml-1 font-mono tabular-nums">{totalSemProcesso}</Badge>
+              </Button>
+            )}
+            {hasPermission("clientes", "editar") && totalIncompletos > 0 && (
+              <Button type="button" size="sm" variant="gold" className="h-8 gap-1.5" asChild>
+                <Link to="/clientes/completar">
+                  <ClipboardCheck className="w-3.5 h-3.5" /> Completar cadastros
+                </Link>
+              </Button>
+            )}
           </div>
         )}
       </Card>

@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatCpfCnpj, formatPhone, formatCEP, onlyDigits, formatBRL } from "@/lib/format";
 import { registrarErro } from "@/lib/telemetria";
 import { isValidCpfCnpj } from "@/lib/cpf";
+import { nomesParecidos } from "@/lib/nomes-parecidos";
 import { parseValorMonetarioBR } from "@/lib/valor-monetario";
 import { buscarCep } from "@/lib/cep";
 import {
@@ -313,8 +314,11 @@ export default function ClienteForm() {
         .ilike("nome", `${primeiroTermo}%`)
         .limit(30);
       const nomeNormalizado = normalizarNomeCliente(nome);
+      // Mesmo nome, ou nome parecido (uma letra a mais, sobrenome a mais ou a menos).
       const lista = ((data ?? []) as any[]).filter(
-        (cliente) => cliente.id !== id && normalizarNomeCliente(cliente.nome ?? "") === nomeNormalizado,
+        (cliente) => cliente.id !== id && (
+          normalizarNomeCliente(cliente.nome ?? "") === nomeNormalizado || nomesParecidos(cliente.nome ?? "", nome)
+        ),
       );
       setHomonimos(lista);
     }, 400);
@@ -414,7 +418,7 @@ export default function ClienteForm() {
       return;
     }
     if (!isEdit && homonimos.length > 0 && !confirmouHomonimo) {
-      toast.error("Confirme o possível homônimo", { description: "Confira os cadastros encontrados antes de criar um novo cliente." });
+      toast.error("Confira se o cliente já existe", { description: "Há cadastro com nome igual ou parecido. Confira antes de criar um novo cliente." });
       return;
     }
     setSaving(true);
@@ -561,7 +565,7 @@ export default function ClienteForm() {
             {!isEdit && homonimos.length > 0 && (
               <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs space-y-2">
                 <p className="font-semibold text-amber-700 flex items-center gap-1">
-                  <AlertCircle className="w-3 h-3" /> Encontramos {homonimos.length === 1 ? "um cadastro com o mesmo nome" : `${homonimos.length} cadastros com o mesmo nome`}
+                  <AlertCircle className="w-3 h-3" /> Encontramos {homonimos.length === 1 ? "um cadastro com nome igual ou parecido" : `${homonimos.length} cadastros com nome igual ou parecido`}
                 </p>
                 {homonimos.map((cliente) => (
                   <div key={cliente.id} className="flex items-center justify-between gap-2">

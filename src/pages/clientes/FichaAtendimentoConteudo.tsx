@@ -198,7 +198,8 @@ export function FichaAtendimentoConteudo({
     const { error } = await supabase
       .from("cliente_atendimentos")
       .update({
-        titulo: ficha.titulo,
+        // Título não pode ficar vazio no banco: sem título, mantém o que já está salvo.
+        titulo: ficha.titulo ?? undefined,
         area: ficha.area,
         subtipo: ficha.subtipo,
         informacoes_brutas: ficha.informacoes_brutas,

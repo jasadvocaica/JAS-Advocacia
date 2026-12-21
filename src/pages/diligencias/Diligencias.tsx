@@ -405,7 +405,40 @@ export default function Diligencias() {
         {loading ? <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin" /></div> : itens.length === 0 ? (
           <p className="text-center text-muted-foreground py-12">Nenhuma diligência neste período.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* No celular, cada diligência vira um cartão com o essencial e as ações. */}
+          <div className="md:hidden divide-y rounded-md border">
+            {itens.map(item => (
+              <div key={item.id} className="p-3 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium break-words">{item.descricao}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {format(new Date(item.data_hora), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                      {item.contratante_nome ? ` · ${item.contratante_nome}` : ""}
+                    </p>
+                    {item.local && <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5"><MapPin className="w-3 h-3" />{item.local}</p>}
+                  </div>
+                  <span className="font-mono text-sm shrink-0">{formatBRL(item.valor_contratado)}</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge variant="outline">{statusLabel[item.status] ?? item.status}</Badge>
+                  <Badge className={item.pagamento_status === "recebido" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}>{pagamentoLabel[item.pagamento_status] ?? item.pagamento_status}</Badge>
+                  <Badge variant="outline" className={item.natureza_receita === "pessoal" ? "border-violet-300 text-violet-700" : "border-primary/30 text-primary"}>
+                    {item.natureza_receita === "pessoal" ? "Pessoal" : "Escritório"}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {!item.google_event_id && item.status !== "cancelada" && <Button size="sm" variant="outline" onClick={() => abrirGoogleAgenda(item)}><CalendarDays className="w-4 h-4" /> Agenda</Button>}
+                  {item.asaas_invoice_url ? <Button size="sm" variant="outline" onClick={() => window.open(item.asaas_invoice_url!, "_blank", "noopener,noreferrer")}>Fatura</Button> : item.natureza_receita === "escritorio" && item.pagamento_status !== "recebido" && item.valor_contratado !== null && <Button size="sm" variant="outline" disabled={cobrandoId === item.id} onClick={() => gerarCobranca(item)}>{cobrandoId === item.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <DollarSign className="w-4 h-4" />} Cobrar</Button>}
+                  {item.pagamento_status !== "recebido" && item.valor_contratado !== null && <Button size="sm" variant="outline" onClick={() => marcarRecebido(item)}>Recebi</Button>}
+                  <Button size="sm" variant="outline" onClick={() => editar(item)}>Editar</Button>
+                  {isGestor && <Button size="icon" variant="ghost" onClick={() => excluir(item.id)} aria-label="Excluir diligência"><Trash2 className="w-4 h-4 text-destructive" /></Button>}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <Table>
               <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Diligência</TableHead><TableHead>Contratante</TableHead><TableHead>Valor</TableHead><TableHead>Custos</TableHead><TableHead>Destino</TableHead><TableHead>Pagamento</TableHead><TableHead>Agenda</TableHead><TableHead /></TableRow></TableHeader>
               <TableBody>{itens.map(item => (
@@ -433,6 +466,7 @@ export default function Diligencias() {
               ))}</TableBody>
             </Table>
           </div>
+          </>
         )}
       </Card>
     </div>
