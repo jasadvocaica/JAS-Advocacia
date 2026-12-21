@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Loader2, Sparkles, Headphones, Plus, ArrowRightCircle, Wand2 } from "lucide-react";
 import { formatDateTime } from "@/lib/format";
+import NovaFichaDialog from "./NovaFichaDialog";
 
 interface Row {
   id: string;
@@ -38,6 +39,7 @@ export default function AtendimentosList() {
   const { user, hasPermission } = useAuth();
   const navigate = useNavigate();
   const podeCriar = hasPermission("clientes", "criar");
+  const [novaFichaAberta, setNovaFichaAberta] = useState(false);
   const [items, setItems] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState("");
@@ -80,6 +82,7 @@ export default function AtendimentosList() {
 
   return (
     <div className="container max-w-6xl mx-auto p-4 sm:p-6">
+      <NovaFichaDialog open={novaFichaAberta} onOpenChange={setNovaFichaAberta} />
       <PageHeader
         title="Atendimentos"
         description="Todas as fichas de atendimento do escritório"
@@ -126,10 +129,8 @@ export default function AtendimentosList() {
             </div>
           )}
           {podeCriar && (
-            <Button asChild variant="gold" className="gap-1">
-              <Link to="/clientes">
-                <Plus className="w-4 h-4" /> Nova ficha (escolher cliente)
-              </Link>
+            <Button variant="gold" className="gap-1" onClick={() => setNovaFichaAberta(true)}>
+              <Plus className="w-4 h-4" /> Nova ficha
             </Button>
           )}
         </CardContent>

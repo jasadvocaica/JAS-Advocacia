@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -16,6 +16,7 @@ import { formatCpfCnpj, formatPhone, formatCEP, onlyDigits, formatBRL } from "@/
 import { registrarErro } from "@/lib/telemetria";
 import { isValidCpfCnpj } from "@/lib/cpf";
 import { nomesParecidos } from "@/lib/nomes-parecidos";
+import { criarFichaEmBranco } from "@/lib/atendimentos";
 import { parseValorMonetarioBR } from "@/lib/valor-monetario";
 import { buscarCep } from "@/lib/cep";
 import {
@@ -57,6 +58,10 @@ const FORM_VAZIO = {
 export default function ClienteForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Vindo de "Nova ficha de atendimento": cadastra e já abre a ficha do novo cliente.
+  const depoisAtendimento = !id && searchParams.get("depois") === "atendimento";
+  const nomeSugerido = !id ? (searchParams.get("nome") ?? "").slice(0, 200) : "";
   const { user } = useAuth();
   const isEdit = Boolean(id);
 
@@ -86,7 +91,7 @@ export default function ClienteForm() {
   // Chave de rascunho local: por usuário + (novo/edicao com id do cliente)
   const rascunhoKey = `cliente_form_rascunho:${user?.id ?? "anon"}:${id ?? "novo"}`;
 
-  const [form, setForm] = useState<Record<keyof typeof FORM_VAZIO, string>>({ ...FORM_VAZIO });
+  const [form, setForm] = useState<Record<keyof typeof FORM_VAZIO, string>>({ ...FORM_VAZIO, nome: nomeSugerido });
 
   useEffect(() => {
     let cancelado = false;
@@ -489,6 +494,15 @@ export default function ClienteForm() {
     try { localStorage.removeItem(rascunhoKey); } catch { /* ignore */ }
     toast.success(isEdit ? "Cliente atualizado" : "Cliente cadastrado");
 
+    if (depoisAtendimento && saved?.id) {
+      try {
+        const fichaId = await criarFichaEmBranco(saved.id, user?.id);
+        navigate(`/atendimentos/${fichaId}`);
+        return;
+      } catch (e: any) {
+        toast.error("Cliente salvo, mas a ficha de atendimento não abriu", { description: e?.message });
+      }
+    }
     // O portal é ativado somente pela ação explícita na ficha do cliente, após a conferência dos dados.
     navigate(`/clientes/${saved?.id ?? id}`);
   }
