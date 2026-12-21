@@ -53,8 +53,8 @@ export default function NovaFichaDialog({ open, onOpenChange }: { open: boolean;
       const fichaId = await criarFichaEmBranco(clienteId, user?.id);
       onOpenChange(false);
       navigate(`/atendimentos/${fichaId}`);
-    } catch (e: any) {
-      toast.error(e?.message ?? "Não foi possível abrir a ficha");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível abrir a ficha");
     } finally {
       setCriandoPara(null);
     }
