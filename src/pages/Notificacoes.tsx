@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, BellOff, Check, Trash2, ExternalLink, Bell } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { CATEGORIAS_NOTIFICACAO, categoriaDaNotificacao, type CategoriaNotificacao } from "@/lib/categorias-notificacao";
 
 interface Notificacao {
   id: string;
@@ -38,6 +39,8 @@ export default function Notificacoes() {
   const { user } = useAuth();
   const [items, setItems] = useState<Notificacao[]>([]);
   const [loading, setLoading] = useState(true);
+  const [categoria, setCategoria] = useState<CategoriaNotificacao | "todas">("todas");
+  const [soNaoLidas, setSoNaoLidas] = useState(false);
 
   const carregar = async () => {
     if (!user) return;
@@ -76,8 +79,27 @@ export default function Notificacoes() {
     setItems((prev) => prev.filter((x) => x.id !== id));
   };
 
-  const grupos = agruparPorData(items);
   const naoLidas = items.filter((x) => !x.lida).length;
+
+  // Quantas notificações (respeitando "só não lidas") há em cada assunto
+  const contagem = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const n of items) {
+      if (soNaoLidas && n.lida) continue;
+      const cat = categoriaDaNotificacao(n.tipo);
+      c[cat] = (c[cat] ?? 0) + 1;
+    }
+    return c;
+  }, [items, soNaoLidas]);
+
+  const visiveis = useMemo(() => items.filter((n) => {
+    if (soNaoLidas && n.lida) return false;
+    if (categoria !== "todas" && categoriaDaNotificacao(n.tipo) !== categoria) return false;
+    return true;
+  }), [items, soNaoLidas, categoria]);
+
+  const grupos = agruparPorData(visiveis);
+  const totalFiltro = soNaoLidas ? naoLidas : items.length;
 
   return (
     <div className="space-y-6">
@@ -101,6 +123,41 @@ export default function Notificacoes() {
         </div>
       ) : (
         <div className="space-y-6">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar notificações">
+            <Button
+              size="sm"
+              variant={categoria === "todas" ? "default" : "outline"}
+              className="h-8"
+              aria-pressed={categoria === "todas"}
+              onClick={() => setCategoria("todas")}
+            >
+              Todas <span className="ml-1.5 tabular-nums opacity-70">{totalFiltro}</span>
+            </Button>
+            {CATEGORIAS_NOTIFICACAO.filter((c) => (contagem[c.v] ?? 0) > 0 || categoria === c.v).map((c) => (
+              <Button
+                key={c.v}
+                size="sm"
+                variant={categoria === c.v ? "default" : "outline"}
+                className="h-8"
+                aria-pressed={categoria === c.v}
+                onClick={() => setCategoria(c.v)}
+              >
+                {c.l} <span className="ml-1.5 tabular-nums opacity-70">{contagem[c.v] ?? 0}</span>
+              </Button>
+            ))}
+            <Button
+              size="sm"
+              variant={soNaoLidas ? "default" : "ghost"}
+              className="h-8"
+              aria-pressed={soNaoLidas}
+              onClick={() => setSoNaoLidas((v) => !v)}
+            >
+              Só não lidas
+            </Button>
+          </div>
+          {visiveis.length === 0 && (
+            <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma notificação neste filtro.</p>
+          )}
           {Object.entries(grupos).map(([titulo, lista]) => lista.length > 0 && (
             <div key={titulo}>
               <h3 className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-2 px-1">{titulo}</h3>

@@ -26,6 +26,10 @@ describe("nomesParecidos", () => {
     expect(nomesParecidos("Bruna Gomes", "BRUNA GOMES")).toBe(false);
   });
 
+  it("não junta primeiros nomes que só diferem por uma letra", () => {
+    expect(nomesParecidos("ANDERSON", "Wanderson Carlos de Andrade")).toBe(false);
+  });
+
   it("não confunde palavras curtas", () => {
     expect(nomesParecidos("Ana Lia", "Ana Lis")).toBe(false);
   });

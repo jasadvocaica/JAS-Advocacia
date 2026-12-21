@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { UnificarClienteDialog } from "./UnificarClienteDialog";
 import { formatCpfCnpj, formatDate } from "@/lib/format";
+import { linkBuscaPastaDrive } from "@/lib/pasta-drive";
 import { toast } from "sonner";
 import {
   STATUS_OPTS, STATUS_CLASS, ORIGEM_OPTS, calcularIdade, iniciais, whatsappLink,
@@ -87,6 +88,7 @@ export default function ClienteDetalhe() {
   const statusLabel = STATUS_OPTS.find((s) => s.v === status)?.l ?? status;
   const idade = calcularIdade(cliente.nascimento);
   const wpp = whatsappLink(cliente.whatsapp || cliente.telefones?.[0]);
+  const pastaDrive = linkBuscaPastaDrive(cliente.nome);
   const podeEditar = hasPermission("clientes", "editar");
 
   return (
@@ -161,6 +163,14 @@ export default function ClienteDetalhe() {
             <Button variant="outline" className="w-full" asChild>
               <a href={wpp} target="_blank" rel="noopener noreferrer">
                 <MessageCircle className="w-4 h-4" /> Abrir WhatsApp
+              </a>
+            </Button>
+          )}
+
+          {pastaDrive && (
+            <Button variant="outline" className="w-full" asChild>
+              <a href={pastaDrive} target="_blank" rel="noopener noreferrer" title="Procura a pasta do cliente no Google Drive">
+                <Folder className="w-4 h-4" /> Abrir pasta no Drive
               </a>
             </Button>
           )}

@@ -46,8 +46,8 @@ function palavrasParecidas(a: string, b: string): boolean {
 }
 
 /**
- * Dois nomes são "parecidos" quando começam pelo mesmo primeiro nome e todas as
- * palavras do nome mais curto aparecem, na mesma ordem e com no máximo uma letra
+ * Dois nomes são "parecidos" quando começam exatamente pelo mesmo primeiro nome e
+ * todas as palavras do nome mais curto aparecem, na mesma ordem e com no máximo uma letra
  * de diferença cada, no nome mais longo. Nomes exatamente iguais (após normalizar)
  * não contam aqui: já são tratados como homônimos exatos.
  */
@@ -57,7 +57,8 @@ export function nomesParecidos(nomeA: string, nomeB: string): boolean {
   if (a.length === 0 || b.length === 0) return false;
   if (a.join(" ") === b.join(" ")) return false;
   const [curto, longo] = a.length <= b.length ? [a, b] : [b, a];
-  if (!palavrasParecidas(curto[0], longo[0])) return false;
+  // O primeiro nome tem que ser igual: "Anderson" e "Wanderson" são pessoas diferentes.
+  if (curto[0] !== longo[0]) return false;
   let j = 0;
   for (const parte of curto) {
     while (j < longo.length && !palavrasParecidas(parte, longo[j])) j++;
