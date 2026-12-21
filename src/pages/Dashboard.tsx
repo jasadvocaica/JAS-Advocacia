@@ -544,7 +544,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
       )}
 
       {/* Faixa de KPIs */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <KpiCard
           icon={Users} accent="primary" label="Clientes ativos"
           value={cards.clientes_ativos}
@@ -590,7 +590,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
       </div>
 
       {/* Bloco central: evolução • áreas • mapa */}
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* Evolução */}
         <Card className="p-5 shadow-none xl:col-span-5">
           <SectionTitle
@@ -734,7 +734,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
       </div>
 
       {/* Operação do dia: agenda • tarefas prioritárias • movimentações */}
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Card className="p-5 shadow-none xl:col-span-4">
           <SectionTitle title="Agenda de hoje" subtitle="Compromissos e prazos com vencimento hoje" link="/controladoria" />
           {agendaHoje.length === 0 ? (
@@ -847,7 +847,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
       {verFinanceiro && (
         <Card className="p-5 shadow-none">
           <SectionTitle title="Financeiro do mês" subtitle="Valores reais registrados no sistema" link="/financeiro" />
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <MiniStat label="Recebido no mês" value={formatBRL(cards.receita_mes)} tone="success" icon={TrendingUp} />
             <MiniStat label="A receber" value={formatBRL(cards.a_receber_mes)} tone="neutral" icon={DollarSign} />
             <MiniStat label="Em atraso" value={formatBRL(cards.em_atraso)} tone={cards.em_atraso > 0 ? "destructive" : "neutral"} icon={AlertTriangle} />
@@ -857,7 +857,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
       )}
 
       {/* Movimentações recentes */}
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Card className="p-5 shadow-none xl:col-span-8">
           <SectionTitle title="Movimentações recentes" subtitle="Andamentos DataJud detectados hoje" />
           {datajudHoje.length === 0 ? (
@@ -920,14 +920,14 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
             Visão complementar
           </p>
-          <div className="grid gap-4 xl:grid-cols-12">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             {verEquipe && (
               <Card className="p-5 shadow-none xl:col-span-8">
                 <SectionTitle title="Desempenho da equipe" subtitle="Atingimento de metas — mês atual" link="/equipe" />
                 {desempenho.length === 0 ? (
                   <EmptyState message="Sem dados de desempenho deste mês." />
                 ) : (
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {desempenho.map((d) => (
                       <div key={d.membro_id} className="rounded-xl border border-border/70 p-3">
                         <div className="mb-2 flex items-center gap-2">
@@ -1061,7 +1061,7 @@ function DashboardOperacional({ userId }: { userId: string }) {
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-5 shadow-none">
           <SectionTitle
             title="Minhas tarefas de hoje"
@@ -1261,15 +1261,15 @@ function EmptyState({ message }: { message: string }) {
 function DashboardSkeleton() {
   return (
     <div className="space-y-8">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
       </div>
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Skeleton className="h-80 rounded-xl xl:col-span-5" />
         <Skeleton className="h-80 rounded-xl xl:col-span-4" />
         <Skeleton className="h-80 rounded-xl xl:col-span-3" />
       </div>
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Skeleton className="h-64 rounded-xl xl:col-span-4" />
         <Skeleton className="h-64 rounded-xl xl:col-span-4" />
         <Skeleton className="h-64 rounded-xl xl:col-span-4" />

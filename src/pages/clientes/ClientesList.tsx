@@ -452,7 +452,7 @@ export default function ClientesList() {
                 onKeyDown={(e) => { if (e.key === "Enter") navigate(`/clientes/${c.id}`); }}
               >
                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-navy to-navy/80 flex items-center justify-center shrink-0">
-                  <span className="text-xs font-display text-gold">{iniciais(c.nome)}</span>
+                  <span className="text-xs font-display font-semibold text-white">{iniciais(c.nome)}</span>
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
@@ -551,7 +551,7 @@ export default function ClientesList() {
                     <TableCell className="py-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-navy to-navy/80 flex items-center justify-center shrink-0 ring-2 ring-background shadow-sm">
-                          <span className="text-xs font-display text-gold">{iniciais(c.nome)}</span>
+                          <span className="text-xs font-display font-semibold text-white">{iniciais(c.nome)}</span>
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
@@ -571,13 +571,13 @@ export default function ClientesList() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
+                    <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap">
                       {c.cpf_cnpj ? formatCpfCnpj(c.cpf_cnpj) : <span className="opacity-40">—</span>}
                     </TableCell>
                     <TableCell className="text-sm">
                       {fone ? (
                         <div className="flex items-center gap-2">
-                          <span className="tabular-nums">{formatPhone(fone)}</span>
+                          <span className="tabular-nums whitespace-nowrap">{formatPhone(fone)}</span>
                           {wpp && (
                             <a
                               href={wpp}

@@ -120,7 +120,7 @@ export default function ClienteDetalhe() {
         <Card className="p-6 space-y-5 lg:sticky lg:top-6 self-start">
           <div className="flex flex-col items-center text-center space-y-3">
             <div className="w-20 h-20 rounded-full bg-navy flex items-center justify-center">
-              <span className="font-display text-2xl text-gold">{iniciais(cliente.nome)}</span>
+              <span className="font-display text-2xl font-semibold text-white">{iniciais(cliente.nome)}</span>
             </div>
             <div>
               <h1 className="font-display text-xl leading-tight">{cliente.nome}</h1>
