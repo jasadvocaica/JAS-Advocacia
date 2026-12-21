@@ -107,6 +107,9 @@ export default function Diligencias() {
   const [filtroPagamento, setFiltroPagamento] = useState("todos");
   const [filtroNatureza, setFiltroNatureza] = useState("todos");
   const [form, setForm] = useState(FORM_INICIAL);
+  // No cadastro novo, só o essencial aparece; o resto fica em "Mais detalhes".
+  const [maisDetalhes, setMaisDetalhes] = useState(false);
+  const detalhes = maisDetalhes || Boolean(editandoId);
 
   async function carregar() {
     setLoading(true);
@@ -291,10 +294,33 @@ export default function Diligencias() {
       <PageHeader title="Diligências" description="Agenda, execução, custos, cobrança e lucro das diligências">
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button variant="gold" onClick={() => { setEditandoId(null); setForm({ ...FORM_INICIAL, data_hora: hojeLocal() }); }}><Plus className="w-4 h-4" /> Nova diligência</Button>
+            <Button variant="gold" onClick={() => { setEditandoId(null); setMaisDetalhes(false); setForm({ ...FORM_INICIAL, data_hora: hojeLocal() }); }}><Plus className="w-4 h-4" /> Nova diligência</Button>
           </DialogTrigger>
           <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>{editandoId ? "Editar diligência" : "Nova diligência"}</DialogTitle></DialogHeader>
+            {!editandoId && itens.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-fit"
+                onClick={() => {
+                  // Repete contratante, telefone, local, valor e destino da diligência mais recente.
+                  const ultima = [...itens].sort((a, b) => new Date(b.data_hora).getTime() - new Date(a.data_hora).getTime())[0];
+                  setForm({
+                    ...form,
+                    contratante_nome: ultima.contratante_nome ?? "",
+                    contratante_telefone: (ultima as any).contratante_telefone ?? "",
+                    local: ultima.local ?? "",
+                    tipo: (ultima as any).tipo ?? form.tipo,
+                    valor_contratado: ultima.valor_contratado != null ? String(ultima.valor_contratado) : "",
+                    natureza_receita: (ultima.natureza_receita as "escritorio" | "pessoal") ?? form.natureza_receita,
+                  });
+                }}
+              >
+                Repetir dados da última diligência
+              </Button>
+            )}
             <div className="grid sm:grid-cols-2 gap-4">
               <div><Label>Contratante *</Label><Input value={form.contratante_nome} onChange={e => setForm({ ...form, contratante_nome: e.target.value })} /></div>
               <div><Label>Telefone</Label><Input value={form.contratante_telefone} onChange={e => setForm({ ...form, contratante_telefone: e.target.value })} /></div>
@@ -319,6 +345,7 @@ export default function Diligencias() {
               </div>
               <div><Label>Data e horário *</Label><Input type="datetime-local" value={form.data_hora} onChange={e => setForm({ ...form, data_hora: e.target.value })} /></div>
               <div className="sm:col-span-2"><Label>Local</Label><Input value={form.local} onChange={e => setForm({ ...form, local: e.target.value })} /></div>
+              {detalhes && (<>
               <div>
                 <Label>Cliente do escritório (opcional)</Label>
                 <Select value={form.cliente_id} onValueChange={v => setForm({ ...form, cliente_id: v })}>
@@ -333,7 +360,8 @@ export default function Diligencias() {
                   <SelectContent><SelectItem value="_none">Sem vínculo</SelectItem>{processos.map(p => <SelectItem key={p.id} value={p.id}>{p.numero_cnj || p.tipo_acao || "Processo sem número"}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <div><Label>Valor contratado (R$)</Label><Input type="number" step="0.01" value={form.valor_contratado} onChange={e => setForm({ ...form, valor_contratado: e.target.value })} /></div>
+              </>)}
+              <div><Label>Valor contratado (R$)</Label><Input type="number" inputMode="decimal" step="0.01" value={form.valor_contratado} onChange={e => setForm({ ...form, valor_contratado: e.target.value })} /></div>
               <div>
                 <Label>Destino do recebimento *</Label>
                 <Select value={form.natureza_receita} onValueChange={v => setForm({ ...form, natureza_receita: v as "escritorio" | "pessoal" })}>
@@ -347,6 +375,7 @@ export default function Diligencias() {
                   Receitas pessoais ficam no controle gerencial, mas não entram no relatório contábil nem no Asaas.
                 </p>
               </div>
+              {detalhes && (<>
               <div>
                 <Label>Pagamento</Label>
                 <Select value={form.pagamento_status} onValueChange={v => setForm({ ...form, pagamento_status: v })}>
@@ -360,6 +389,12 @@ export default function Diligencias() {
               <div><Label>Km rodado (ida e volta)</Label><Input type="number" step="0.1" value={form.km_rodado} onChange={e => setForm({ ...form, km_rodado: e.target.value })} /></div>
               <div><Label>Outras despesas (R$)</Label><Input type="number" step="0.01" value={form.outras_despesas} onChange={e => setForm({ ...form, outras_despesas: e.target.value })} /></div>
               <div className="sm:col-span-2"><Label>Observações</Label><Textarea value={form.observacoes} onChange={e => setForm({ ...form, observacoes: e.target.value })} /></div>
+              </>)}
+              {!detalhes && (
+                <Button type="button" variant="ghost" size="sm" className="sm:col-span-2 w-fit" onClick={() => setMaisDetalhes(true)}>
+                  Mais detalhes (cliente, processo, pagamento, custos e observações)
+                </Button>
+              )}
               <div className="sm:col-span-2 rounded-md border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
                 A agenda é adicionada manualmente pelo botão “Agenda” após salvar a diligência.
               </div>
