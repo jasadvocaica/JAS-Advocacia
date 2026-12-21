@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatBRL, formatDate, formatCNJ } from "@/lib/format";
 import { ehPautaMarketing } from "@/lib/pautas-marketing";
 import { agruparTarefasPorProcesso } from "@/lib/agrupar-tarefas";
+import { AREA_LABEL } from "@/lib/catalogo-servicos";
 import { registrarErro } from "@/lib/telemetria";
 import { textoLegivelPublicacao } from "@/lib/publicacao-texto";
 import { cn } from "@/lib/utils";
@@ -1151,7 +1152,7 @@ function DashboardOperacional({ userId }: { userId: string }) {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {p.area_direito && <Badge variant="outline" className="text-[10px] capitalize">{p.area_direito}</Badge>}
+                  {p.area_direito && <Badge variant="outline" className="text-[10px]">{AREA_LABEL[p.area_direito] ?? p.area_direito}</Badge>}
                   <Badge variant="secondary" className="text-[10px]">{p.status}</Badge>
                 </div>
               </Link>

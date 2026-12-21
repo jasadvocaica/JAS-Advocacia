@@ -584,10 +584,10 @@ function ItemRow({ item, onClick, onAcaoBia, currentUserId, onDelete, podeExclui
     const { error } = await supabase.rpc("reagendar_sync_google_calendar", { _item_id: item.id });
     setReagendandoAgenda(false);
     if (error) {
-      toast.error("Não foi possível reagendar o Google Calendar", { description: error.message });
+      toast.error("Não foi possível enviar para o Google Agenda", { description: error.message });
       return;
     }
-    toast.success("Sincronização com a agenda reagendada");
+    toast.success("Enviando para o Google Agenda");
     window.setTimeout(onAcaoBia, 1800);
   }
 
@@ -655,8 +655,17 @@ function ItemRow({ item, onClick, onAcaoBia, currentUserId, onDelete, podeExclui
               </button>
             </span>
           ) : item.status !== "concluido" && item.status !== "cancelado" ? (
-            <span className="inline-flex items-center gap-1 text-warning" title="Aguardando retorno da integração com o Google Calendar">
-              <Clock className="w-3 h-3" /> Agenda pendente
+            <span className="inline-flex items-center gap-1 text-warning" title="O sistema ainda não recebeu a confirmação do Google Agenda para esta atividade">
+              <Clock className="w-3 h-3" /> Ainda não está no Google Agenda
+              <button
+                type="button"
+                onClick={reagendarAgenda}
+                disabled={reagendandoAgenda}
+                className="inline-flex items-center gap-1 underline underline-offset-2 disabled:opacity-50"
+              >
+                <RefreshCw className={cn("w-3 h-3", reagendandoAgenda && "animate-spin")} />
+                Enviar agora
+              </button>
             </span>
           ) : null}
         </div>

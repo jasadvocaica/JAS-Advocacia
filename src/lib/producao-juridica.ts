@@ -118,4 +118,12 @@ export const PENDENCIA_LABEL: Record<string, string> = {
   SEM_FLUXO_CONFIGURADO: "Sem fluxo configurado",
   RESPONSAVEL_NAO_CONFIGURADO: "Responsável de produção não configurado na regra de serviço",
   TEMPLATE_SEM_ETAPA_CONTROLADORIA: "Template sem etapa que gere providência na Controladoria",
+  SEM_RESPONSAVEL_COMUNICACAO: "Aviso ao cliente sem responsável para enviar",
 };
+
+/** Texto legível para um código de pendência, mesmo que ele ainda não tenha nome próprio. */
+export function rotuloPendencia(codigo: string): string {
+  if (PENDENCIA_LABEL[codigo]) return PENDENCIA_LABEL[codigo];
+  const texto = codigo.replace(/_/g, " ").toLowerCase().trim();
+  return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : "Pendência";
+}

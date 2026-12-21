@@ -3,9 +3,10 @@ import { AlertTriangle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/format";
+import { Link } from "react-router-dom";
 import {
   listarPendenciasProducao,
-  PENDENCIA_LABEL,
+  rotuloPendencia,
   type PendenciaProducao,
 } from "@/lib/producao-juridica";
 
@@ -46,14 +47,22 @@ export function PendenciasProducaoCard() {
                 key={p.id}
                 className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
               >
-                <Badge variant="secondary">{PENDENCIA_LABEL[p.codigo] ?? p.codigo}</Badge>
-                <span className="text-foreground">
-                  {ctx.atendimento_titulo || "Ficha de atendimento"}
-                </span>
-                <span>
-                  área: {ctx.area || "não informada"}
-                  {ctx.subtipo ? ` · subtipo: ${ctx.subtipo}` : ""}
-                </span>
+                <Badge variant="secondary">{rotuloPendencia(p.codigo)}</Badge>
+                {ctx.item_id ? (
+                  <Link to={`/controladoria?item=${ctx.item_id}`} className="text-foreground underline underline-offset-2">
+                    Abrir a atividade
+                  </Link>
+                ) : (
+                  <>
+                    <span className="text-foreground">
+                      {ctx.atendimento_titulo || "Ficha de atendimento"}
+                    </span>
+                    <span>
+                      área: {ctx.area || "não informada"}
+                      {ctx.subtipo ? ` · subtipo: ${ctx.subtipo}` : ""}
+                    </span>
+                  </>
+                )}
                 <span className="ml-auto text-xs">{formatDateTime(p.criado_em)}</span>
               </li>
             );

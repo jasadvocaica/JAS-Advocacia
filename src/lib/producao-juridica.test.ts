@@ -161,3 +161,11 @@ describe("separação de SLA e prazo judicial", () => {
     expect(mensagemStatusProducao("template_sem_providencia")).toContain("nenhum prazo foi inventado");
   });
 });
+
+describe("rotuloPendencia", () => {
+  it("usa o nome próprio quando existe e um texto legível quando não existe", async () => {
+    const { rotuloPendencia } = await import("./producao-juridica");
+    expect(rotuloPendencia("SEM_RESPONSAVEL_COMUNICACAO")).toBe("Aviso ao cliente sem responsável para enviar");
+    expect(rotuloPendencia("CODIGO_NOVO_QUALQUER")).toBe("Codigo novo qualquer");
+  });
+});
