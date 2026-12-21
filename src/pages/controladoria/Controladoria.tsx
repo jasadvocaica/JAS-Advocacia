@@ -14,7 +14,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { formatDateTime, formatDate } from "@/lib/format";
+import { formatDateTime, formatDate, formatCNJ } from "@/lib/format";
+import { tituloSemNumero } from "@/lib/agrupar-tarefas";
 import { cn } from "@/lib/utils";
 import { registrarErro } from "@/lib/telemetria";
 import { ehPautaMarketing, useMostrarMarketing } from "@/lib/pautas-marketing";
@@ -177,7 +178,7 @@ export default function Controladoria() {
         if (!participaWorkflow(it, filtroResponsavel)) return false;
       }
       if (q) {
-        const blob = `${it.titulo} ${it.descricao ?? ""} ${it.cliente?.nome ?? ""} ${it.processo?.numero_cnj ?? ""} ${it.responsavel?.nome ?? ""}`.toLowerCase();
+        const blob = `${it.titulo} ${it.descricao ?? ""} ${it.cliente?.nome ?? ""} ${it.processo?.numero_cnj ?? ""} ${it.processo?.numero_cnj ? formatCNJ(it.processo.numero_cnj) : ""} ${it.responsavel?.nome ?? ""}`.toLowerCase();
         if (!blob.includes(q)) return false;
       }
       return true;
@@ -621,7 +622,7 @@ function ItemRow({ item, onClick, onAcaoBia, currentUserId, onDelete, podeExclui
             <Badge variant="outline" className="text-[10px] py-0 h-5 border-warning/40 text-warning">Sem responsável</Badge>
           )}
         </div>
-        <p className="text-sm font-medium truncate">{item.titulo}</p>
+        <p className="text-sm font-medium truncate">{item.processo?.numero_cnj ? tituloSemNumero(item.titulo) || item.titulo : item.titulo}</p>
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground mt-1">
           {item.tipo === "prazo_fatal" || item.tipo === "prazo_processual" ? (
             <>
@@ -636,7 +637,7 @@ function ItemRow({ item, onClick, onAcaoBia, currentUserId, onDelete, podeExclui
           )}
           {item.responsavel?.nome && <span>· {item.responsavel.nome.split(" ")[0]}</span>}
           {item.cliente && <span>· {item.cliente.nome}</span>}
-          {item.processo?.numero_cnj && <span>· {item.processo.numero_cnj}</span>}
+          {item.processo?.numero_cnj && <span>· {formatCNJ(item.processo.numero_cnj)}</span>}
           {item.google_evento?.google_event_id ? (
             <span className="inline-flex items-center gap-1 text-success" title={`Sincronizado com Google Calendar em ${new Date(item.google_evento.ultimo_sync).toLocaleString("pt-BR")}`}>
               <CalendarCheck className="w-3 h-3" /> Agenda sincronizada

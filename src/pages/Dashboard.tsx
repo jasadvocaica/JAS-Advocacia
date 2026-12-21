@@ -1085,7 +1085,7 @@ function DashboardOperacional({ userId }: { userId: string }) {
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
-                        {varias ? `${g.tituloBase} (${g.itens.length})` : t.titulo}
+                        {varias ? `${g.tituloBase} (${g.itens.length})` : g.tituloBase}
                       </p>
                       <p className="truncate text-xs text-muted-foreground">
                         {umSo<any>(t.cliente)?.nome ?? "—"} • {cnj(umSo<any>(t.processo)?.numero_cnj)}
