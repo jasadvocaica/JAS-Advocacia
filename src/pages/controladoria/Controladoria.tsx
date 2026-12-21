@@ -17,6 +17,7 @@ import {
 import { formatDateTime, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { registrarErro } from "@/lib/telemetria";
+import { ehPautaMarketing, useMostrarMarketing } from "@/lib/pautas-marketing";
 import {
   ControladoriaItem, TIPO_LABELS, STATUS_LABELS, PRIORIDADE_LABELS,
   TIPO_CLASS, STATUS_CLASS, PRIORIDADE_CLASS, KANBAN_COLUMNS, TipoItem, StatusItem, Prioridade,
@@ -56,6 +57,8 @@ export default function Controladoria() {
   const [busca, setBusca] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipo>("todos");
   const [filtroPrioridade, setFiltroPrioridade] = useState<FiltroPrioridade>("todas");
+  // Pautas de marketing não são prazo jurídico: ficam fora da fila, salvo se a pessoa pedir.
+  const [mostrarMarketing, setMostrarMarketing] = useMostrarMarketing();
   // "todos" | "sem" | <user_id>
   const [filtroResponsavel, setFiltroResponsavel] = useState<string>(
     () => searchParams.get("responsavel") || "todos",
@@ -153,6 +156,8 @@ export default function Controladoria() {
     const q = busca.trim().toLowerCase();
     return itens.filter((it) => {
       if (clienteParam && it.cliente_id !== clienteParam) return false;
+      // Um link direto para o item sempre mostra o item, mesmo sendo de marketing.
+      if (!mostrarMarketing && ehPautaMarketing(it.titulo) && it.id !== itemParam) return false;
       if (filtroTipo !== "todos" && it.tipo !== filtroTipo) return false;
       if (filtroPrioridade !== "todas" && it.prioridade !== filtroPrioridade) return false;
       if (etapaParam && etapaAtualDe(it) !== etapaParam) return false;
@@ -177,7 +182,12 @@ export default function Controladoria() {
       }
       return true;
     });
-  }, [itens, busca, filtroTipo, filtroPrioridade, filtroResponsavel, etapaParam, prazoParam, clienteParam]);
+  }, [itens, busca, filtroTipo, filtroPrioridade, filtroResponsavel, etapaParam, prazoParam, clienteParam, mostrarMarketing, itemParam]);
+
+  const pautasMarketingAbertas = useMemo(
+    () => itens.filter((it) => ehPautaMarketing(it.titulo) && it.status !== "concluido" && it.status !== "cancelado").length,
+    [itens],
+  );
 
 
   const clienteFiltradoNome = clienteParam
@@ -365,6 +375,19 @@ export default function Controladoria() {
             {Object.entries(PRIORIDADE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
           </SelectContent>
         </Select>
+        {pautasMarketingAbertas > 0 && (
+          <Button
+            type="button"
+            variant={mostrarMarketing ? "default" : "outline"}
+            className="w-full lg:w-auto gap-2 shrink-0"
+            aria-pressed={mostrarMarketing}
+            onClick={() => setMostrarMarketing(!mostrarMarketing)}
+            title="As pautas de marketing não são prazos jurídicos"
+          >
+            {mostrarMarketing ? "Esconder pautas de marketing" : "Mostrar pautas de marketing"}
+            <Badge variant="secondary" className="font-mono tabular-nums">{pautasMarketingAbertas}</Badge>
+          </Button>
+        )}
       </div>
 
       {/* Chips de responsável */}
@@ -376,7 +399,7 @@ export default function Controladoria() {
             label="Todos"
           />
           {equipe.map((m) => {
-            const count = itens.filter((i) => i.responsavel_id === m.id && i.status !== "concluido" && i.status !== "cancelado").length;
+            const count = itens.filter((i) => i.responsavel_id === m.id && i.status !== "concluido" && i.status !== "cancelado" && (mostrarMarketing || !ehPautaMarketing(i.titulo))).length;
             return (
               <ChipResp
                 key={m.id}

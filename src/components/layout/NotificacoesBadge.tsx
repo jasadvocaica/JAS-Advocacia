@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Bell, Check, CheckCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { categoriaDaNotificacao } from "@/lib/categorias-notificacao";
 
 interface Notif {
   id: string;
@@ -31,18 +32,23 @@ export function NotificacoesBadge() {
 
   const carregar = async () => {
     if (!user) return;
+    // O sino mostra e conta só o que é do trabalho jurídico. Os lembretes de pauta do
+    // marketing continuam na tela de Notificações, no filtro Marketing.
     const { data } = await supabase
       .from("notificacoes")
       .select("id,tipo,titulo,descricao,link,lida,criado_em")
       .eq("user_id", user.id)
       .order("criado_em", { ascending: false })
-      .limit(10);
-    setItems((data ?? []) as Notif[]);
+      .limit(60);
+    const semMarketing = ((data ?? []) as Notif[]).filter((n) => categoriaDaNotificacao(n) !== "marketing");
+    setItems(semMarketing.slice(0, 10));
     const { count } = await supabase
       .from("notificacoes")
       .select("id", { count: "exact", head: true })
       .eq("user_id", user.id)
-      .eq("lida", false);
+      .eq("lida", false)
+      .not("tipo", "ilike", "marketing%")
+      .or("descricao.is.null,descricao.not.ilike.Marketing*");
     setUnread(count ?? 0);
   };
 
@@ -57,7 +63,9 @@ export function NotificacoesBadge() {
         (payload) => {
           if (payload.eventType === "INSERT" && !initialLoad.current) {
             const n = payload.new as Notif;
-            toast(n.titulo, { description: n.descricao ?? undefined });
+            if (categoriaDaNotificacao(n) !== "marketing") {
+              toast(n.titulo, { description: n.descricao ?? undefined });
+            }
           }
           carregar();
         }
