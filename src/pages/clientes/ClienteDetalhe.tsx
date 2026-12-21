@@ -14,6 +14,7 @@ import {
 import { UnificarClienteDialog } from "./UnificarClienteDialog";
 import { formatCpfCnpj, formatDate } from "@/lib/format";
 import { linkBuscaPastaDrive } from "@/lib/pasta-drive";
+import { faltasNoCadastro } from "@/lib/cadastro-incompleto";
 import { toast } from "sonner";
 import {
   STATUS_OPTS, STATUS_CLASS, ORIGEM_OPTS, calcularIdade, iniciais, whatsappLink,
@@ -214,6 +215,22 @@ export default function ClienteDetalhe() {
 
         {/* COLUNA DIREITA — ABAS */}
         <div className="space-y-4">
+          {(() => {
+            const faltas = faltasNoCadastro(cliente);
+            if (faltas.length === 0) return null;
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-2.5 text-sm">
+                <span>
+                  Cadastro incompleto: falta {faltas.join(", ").replace(/, ([^,]*)$/, " e $1").toLowerCase().replace("cpf/cnpj", "CPF/CNPJ")}.
+                </span>
+                {podeEditar && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link to={`/clientes/${id}/editar`}>Completar</Link>
+                  </Button>
+                )}
+              </div>
+            );
+          })()}
           <ResumoTarefasBanner
             clienteId={cliente.id}
             podeCriar={hasPermission("controladoria", "criar")}
