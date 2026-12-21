@@ -676,7 +676,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar mode="single" selected={dataIntimacao} onSelect={setDataIntimacao} initialFocus className={cn("p-3 pointer-events-auto")} />
+                      <Calendar mode="single" selected={dataIntimacao} onSelect={setDataIntimacao} autoFocus className={cn("p-3 pointer-events-auto")} />
                     </PopoverContent>
                   </Popover>
                 </div>
@@ -692,7 +692,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar mode="single" selected={dataPrazoJudicial} onSelect={setDataPrazoJudicial} initialFocus className={cn("p-3 pointer-events-auto")} />
+                      <Calendar mode="single" selected={dataPrazoJudicial} onSelect={setDataPrazoJudicial} autoFocus className={cn("p-3 pointer-events-auto")} />
                     </PopoverContent>
                   </Popover>
                 </div>
@@ -721,7 +721,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
-                <Calendar mode="single" selected={dataVencimento} onSelect={setDataVencimento} initialFocus className={cn("p-3 pointer-events-auto")} />
+                <Calendar mode="single" selected={dataVencimento} onSelect={setDataVencimento} autoFocus className={cn("p-3 pointer-events-auto")} />
               </PopoverContent>
             </Popover>
           </div>
