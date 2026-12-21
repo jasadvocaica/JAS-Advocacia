@@ -29,6 +29,7 @@ import {
   ControladoriaItem, TIPOS_EVENTO, ORIENTACOES_PADRAO,
 } from "./types";
 import { useEquipeInterna } from "./equipe";
+import { formatCNJ } from "@/lib/format";
 import { ResponsavelAvatar } from "./ResponsavelAvatar";
 
 interface Props {
@@ -109,7 +110,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
         (p.data ?? []).map((x: any) => ({
           id: x.id,
           cliente_id: x.cliente_id,
-          label: x.numero_cnj || x.tipo_acao || `Processo ${x.id.slice(0, 8)}`,
+          label: (x.numero_cnj ? formatCNJ(x.numero_cnj) : "") || x.tipo_acao || `Processo ${x.id.slice(0, 8)}`,
         })),
       );
       setTiposPrazo((t.data ?? []) as TipoPrazoOption[]);
