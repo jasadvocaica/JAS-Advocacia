@@ -18,11 +18,10 @@ import { isValidCpfCnpj } from "@/lib/cpf";
 import { parseValorMonetarioBR } from "@/lib/valor-monetario";
 import { buscarCep } from "@/lib/cep";
 import {
-  cepBrasileiroOpcionalValido,
-  erroResponsavelLegal,
-  telefoneBrasileiroOpcionalValido,
-  temContatoPrincipal,
   normalizarNomeCliente,
+  errosDoCadastroCliente,
+  ORDEM_CAMPOS_CADASTRO_CLIENTE,
+  type CampoCadastroCliente,
 } from "@/lib/validacoes-cadastro-cliente";
 import {
   ESTADOS_BR, ESTADO_CIVIL_OPTS, ESCOLARIDADE_OPTS, ORIGEM_OPTS, STATUS_OPTS,
@@ -65,6 +64,7 @@ export default function ClienteForm() {
   const [mostrarCadastroCompleto, setMostrarCadastroCompleto] = useState(Boolean(id));
   const [responsaveisJuridicos, setResponsaveisJuridicos] = useState<Profile[]>([]);
   const [cpfErro, setCpfErro] = useState<string | null>(null);
+  const [erros, setErros] = useState<Partial<Record<CampoCadastroCliente, string>>>({});
   const [duplicados, setDuplicados] = useState<Array<{ id: string; nome: string; cpf_cnpj: string | null; whatsapp: string | null; status: string }>>([]);
   const [homonimos, setHomonimos] = useState<Array<{ id: string; nome: string; cpf_cnpj: string | null; status: string }>>([]);
   const [confirmouHomonimo, setConfirmouHomonimo] = useState(false);
@@ -250,12 +250,26 @@ export default function ClienteForm() {
     // (o reload descartaria o contexto e o que estivesse aberto por trás).
     setForm({ ...FORM_VAZIO });
     setCpfErro(null);
+    setErros({});
     setDuplicados([]);
     setHomonimos([]);
     setConfirmouHomonimo(false);
   }
 
-  const update = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+  const update = (patch: Partial<typeof form>) => {
+    setForm((f) => ({ ...f, ...patch }));
+    // Ao corrigir um campo, o erro dele some na hora.
+    setErros((atuais) => {
+      const chaves = Object.keys(patch);
+      const afetados = new Set<string>(chaves);
+      if (chaves.some((c) => c.startsWith("responsavel_legal") || c === "nascimento")) afetados.add("responsavel_legal");
+      if (chaves.includes("whatsapp") || chaves.includes("email")) { afetados.add("whatsapp"); afetados.add("email"); }
+      if (!Object.keys(atuais).some((c) => afetados.has(c))) return atuais;
+      const novos = { ...atuais };
+      afetados.forEach((c) => delete novos[c as CampoCadastroCliente]);
+      return novos;
+    });
+  };
 
   async function onCepBlur() {
     const r = await buscarCep(form.cep);
@@ -374,39 +388,25 @@ export default function ClienteForm() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const documento = onlyDigits(form.cpf_cnpj);
-    if (!form.nome.trim()) { toast.error("Informe o nome ou razão social"); return; }
-    if (documento && (documento.length !== (form.tipo_pessoa === "fisica" ? 11 : 14) || !isValidCpfCnpj(documento))) {
-      toast.error(form.tipo_pessoa === "fisica" ? "CPF inválido" : "CNPJ inválido");
-      return;
-    }
-    const contatos = [
-      ["WhatsApp", form.whatsapp],
-      ["telefone adicional", form.telefone_adicional],
-      ["telefone de emergência", form.contato_emergencia_telefone],
-      ["telefone do responsável legal", form.responsavel_legal_telefone],
-    ] as const;
-    const contatoInvalido = contatos.find(([, valor]) => !telefoneBrasileiroOpcionalValido(valor));
-    if (contatoInvalido) {
-      toast.error(`Informe um ${contatoInvalido[0]} válido, com DDD`);
-      return;
-    }
-    if (!cepBrasileiroOpcionalValido(form.cep)) {
-      toast.error("Informe um CEP válido com 8 dígitos");
-      return;
-    }
-    const erroDoResponsavel = erroResponsavelLegal(idade, form.responsavel_legal_nome, form.responsavel_legal_cpf);
-    if (erroDoResponsavel) {
-      toast.error(erroDoResponsavel);
-      return;
-    }
     const rendaMensal = parseValorMonetarioBR(form.renda_mensal);
-    if (form.renda_mensal.trim() && rendaMensal === null) {
-      toast.error("Informe uma renda mensal válida, por exemplo 1.234,56");
-      return;
-    }
-    if (!isEdit && form.status === "ativo" && !temContatoPrincipal(form.whatsapp, form.email)) {
-      toast.error("Informe ao menos um contato do cliente", { description: "Preencha o WhatsApp ou o e-mail antes de ativar o cadastro." });
+    const novosErros = errosDoCadastroCliente(form, { isEdit, idade, rendaValida: rendaMensal !== null });
+    setErros(novosErros);
+    setCpfErro(novosErros.cpf_cnpj ?? null);
+    const primeiroErro = ORDEM_CAMPOS_CADASTRO_CLIENTE.find((campo) => novosErros[campo]);
+    if (primeiroErro) {
+      const total = Object.keys(novosErros).length;
+      // Campos do cadastro completo ficam escondidos: abre a seção para o erro aparecer.
+      if (["renda_mensal", "cep", "contato_emergencia_telefone"].some((campo) => campo in novosErros)) {
+        setMostrarCadastroCompleto(true);
+      }
+      toast.error(total === 1 ? "Corrija o campo marcado em vermelho" : `Corrija os ${total} campos marcados em vermelho`, {
+        description: novosErros[primeiroErro],
+      });
+      setTimeout(() => {
+        const el = document.getElementById(`campo-${primeiroErro}`);
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        el?.focus();
+      }, 50);
       return;
     }
     if (duplicados.length > 0) {
@@ -556,7 +556,8 @@ export default function ClienteForm() {
           </div>
           <div className="sm:col-span-4 space-y-2">
             <Label>Nome / Razão social *</Label>
-            <Input required value={form.nome} onChange={(e) => update({ nome: e.target.value })} />
+            <Input id="campo-nome" required value={form.nome} onChange={(e) => update({ nome: e.target.value })} className={erros.nome ? "border-destructive" : undefined} aria-invalid={Boolean(erros.nome)} />
+            <ErroCampo mensagem={erros.nome} />
             {!isEdit && homonimos.length > 0 && (
               <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs space-y-2">
                 <p className="font-semibold text-amber-700 flex items-center gap-1">
@@ -589,6 +590,8 @@ export default function ClienteForm() {
           <div className="sm:col-span-3 space-y-2">
             <Label>{isFisica ? "CPF" : "CNPJ"}</Label>
             <Input
+              id="campo-cpf_cnpj"
+              aria-invalid={Boolean(cpfErro)}
               value={formatCpfCnpj(form.cpf_cnpj)}
               onChange={(e) => { update({ cpf_cnpj: e.target.value }); setCpfErro(null); }}
               onBlur={(e) => validarCpf(e.target.value)}
@@ -798,7 +801,8 @@ export default function ClienteForm() {
             </div>
             <div className="sm:col-span-2 space-y-2">
               <Label>Renda mensal (R$)</Label>
-              <Input value={form.renda_mensal} onChange={(e) => update({ renda_mensal: e.target.value })} placeholder="0,00" inputMode="decimal" />
+              <Input id="campo-renda_mensal" value={form.renda_mensal} onChange={(e) => update({ renda_mensal: e.target.value })} placeholder="0,00" inputMode="decimal" className={erros.renda_mensal ? "border-destructive" : undefined} aria-invalid={Boolean(erros.renda_mensal)} />
+              <ErroCampo mensagem={erros.renda_mensal} />
             </div>
             <div className="sm:col-span-2 space-y-2">
               <Label>Membros da família</Label>
@@ -823,26 +827,32 @@ export default function ClienteForm() {
         <div className="grid sm:grid-cols-6 gap-4">
           <div className="sm:col-span-2 space-y-2">
             <Label>WhatsApp {!isEdit && form.status === "ativo" ? "(WhatsApp ou e-mail obrigatório)" : ""}</Label>
-            <Input value={formatPhone(form.whatsapp)} onChange={(e) => update({ whatsapp: e.target.value })} placeholder="(00) 00000-0000" />
+            <Input id="campo-whatsapp" value={formatPhone(form.whatsapp)} onChange={(e) => update({ whatsapp: e.target.value })} placeholder="(00) 00000-0000" className={erros.whatsapp ? "border-destructive" : undefined} aria-invalid={Boolean(erros.whatsapp)} />
+            <ErroCampo mensagem={erros.whatsapp} />
           </div>
           <div className="sm:col-span-2 space-y-2">
             <Label>Telefone adicional</Label>
-            <Input value={formatPhone(form.telefone_adicional)} onChange={(e) => update({ telefone_adicional: e.target.value })} />
+            <Input id="campo-telefone_adicional" value={formatPhone(form.telefone_adicional)} onChange={(e) => update({ telefone_adicional: e.target.value })} className={erros.telefone_adicional ? "border-destructive" : undefined} aria-invalid={Boolean(erros.telefone_adicional)} />
+            <ErroCampo mensagem={erros.telefone_adicional} />
           </div>
           <div className="sm:col-span-2 space-y-2">
             <Label>E-mail {!isEdit && form.status === "ativo" ? "(WhatsApp ou e-mail obrigatório)" : ""}</Label>
-            <Input type="email" value={form.email} onChange={(e) => update({ email: e.target.value })} />
+            <Input id="campo-email" type="email" value={form.email} onChange={(e) => update({ email: e.target.value })} className={erros.email ? "border-destructive" : undefined} aria-invalid={Boolean(erros.email)} />
+            <ErroCampo mensagem={erros.email} />
           </div>
 
           {mostrarCadastroCompleto && <>
           <div className="sm:col-span-2 space-y-2">
             <Label>CEP</Label>
             <Input
+              id="campo-cep"
               value={formatCEP(form.cep)}
               onChange={(e) => update({ cep: e.target.value })}
               onBlur={onCepBlur}
               placeholder="00000-000"
+              className={erros.cep ? "border-destructive" : undefined} aria-invalid={Boolean(erros.cep)}
             />
+            <ErroCampo mensagem={erros.cep} />
           </div>
           <div className="sm:col-span-3 space-y-2">
             <Label>Endereço</Label>
@@ -877,8 +887,9 @@ export default function ClienteForm() {
             <div className="grid sm:grid-cols-3 gap-3">
               <Input placeholder="Nome" value={form.contato_emergencia_nome} onChange={(e) => update({ contato_emergencia_nome: e.target.value })} />
               <Input placeholder="Parentesco" value={form.contato_emergencia_parentesco} onChange={(e) => update({ contato_emergencia_parentesco: e.target.value })} />
-              <Input placeholder="Telefone" value={formatPhone(form.contato_emergencia_telefone)} onChange={(e) => update({ contato_emergencia_telefone: e.target.value })} />
+              <Input id="campo-contato_emergencia_telefone" placeholder="Telefone" value={formatPhone(form.contato_emergencia_telefone)} onChange={(e) => update({ contato_emergencia_telefone: e.target.value })} className={erros.contato_emergencia_telefone ? "border-destructive" : undefined} aria-invalid={Boolean(erros.contato_emergencia_telefone)} />
             </div>
+            <ErroCampo mensagem={erros.contato_emergencia_telefone} />
           </div>
           </>}
         </div>
@@ -891,7 +902,8 @@ export default function ClienteForm() {
           <div className="grid sm:grid-cols-4 gap-4">
             <div className="sm:col-span-2 space-y-2">
               <Label>Nome</Label>
-              <Input value={form.responsavel_legal_nome} onChange={(e) => update({ responsavel_legal_nome: e.target.value })} />
+              <Input id="campo-responsavel_legal" value={form.responsavel_legal_nome} onChange={(e) => update({ responsavel_legal_nome: e.target.value })} className={erros.responsavel_legal ? "border-destructive" : undefined} aria-invalid={Boolean(erros.responsavel_legal)} />
+              <ErroCampo mensagem={erros.responsavel_legal} />
             </div>
             <div className="space-y-2">
               <Label>CPF</Label>
@@ -963,5 +975,15 @@ export default function ClienteForm() {
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Mensagem de erro mostrada logo abaixo do campo com problema. */
+function ErroCampo({ mensagem }: { mensagem?: string }) {
+  if (!mensagem) return null;
+  return (
+    <p role="alert" className="text-xs text-destructive flex items-center gap-1">
+      <AlertCircle className="w-3 h-3 shrink-0" /> {mensagem}
+    </p>
   );
 }
