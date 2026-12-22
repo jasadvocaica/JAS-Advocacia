@@ -10,7 +10,10 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatBRL, formatDate } from "@/lib/format";
+import { formatBRL, formatDate, formatCNJ } from "@/lib/format";
+import { ehPautaMarketing } from "@/lib/pautas-marketing";
+import { agruparTarefasPorProcesso } from "@/lib/agrupar-tarefas";
+import { AREA_LABEL } from "@/lib/catalogo-servicos";
 import { registrarErro } from "@/lib/telemetria";
 import { textoLegivelPublicacao } from "@/lib/publicacao-texto";
 import { cn } from "@/lib/utils";
@@ -381,9 +384,9 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
         const processo = umSo<any>(p.processo);
         alertasList.push({
           tipo: "prazo_vencido",
-          titulo: `Prazo vencido — ${processo?.numero_cnj ?? p.titulo}`,
+          titulo: `Prazo vencido — ${processo?.numero_cnj ? cnj(processo.numero_cnj) : p.titulo}`,
           subtitulo: `${cliente?.nome ?? "Sem cliente"} • Venceu ${formatDate(p.data_vencimento)}`,
-          link: `/controladoria`,
+          link: `/controladoria?item=${p.id}`,
           gravidade: "critica",
         });
       });
@@ -394,17 +397,18 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
           const processo = umSo<any>(p.processo);
           alertasList.push({
             tipo: "prazo_amanha",
-            titulo: `Prazo fatal próximo — ${processo?.numero_cnj ?? p.titulo}`,
+            titulo: `Prazo fatal próximo — ${processo?.numero_cnj ? cnj(processo.numero_cnj) : p.titulo}`,
             subtitulo: `${cliente?.nome ?? "Sem cliente"} • ${formatDate(p.data_vencimento)}`,
-            link: `/controladoria`,
+            link: `/controladoria?item=${p.id}`,
             gravidade: "alta",
           });
         });
       setAlertas(alertasList.slice(0, 5));
 
       setPrazosSemana((rPrazos7?.data ?? []).slice(0, 8));
-      setTarefasAtrasadas(rTarefasAtrasadas?.data ?? []);
-      setAgendaHoje(rAgendaHoje?.data ?? []);
+      // Pautas de marketing não são trabalho jurídico: ficam fora do Início.
+      setTarefasAtrasadas((rTarefasAtrasadas?.data ?? []).filter((t: any) => !ehPautaMarketing(t.titulo)));
+      setAgendaHoje((rAgendaHoje?.data ?? []).filter((t: any) => !ehPautaMarketing(t.titulo)));
 
       // Histórico receita 6 meses + 3 previstos
       const hist: { mes: string; realizado: number; previsto: number }[] = [];
@@ -541,7 +545,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
       )}
 
       {/* Faixa de KPIs */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <KpiCard
           icon={Users} accent="primary" label="Clientes ativos"
           value={cards.clientes_ativos}
@@ -559,14 +563,14 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
           value={cards.tarefas_abertas}
           hint={cards.tarefas_atrasadas > 0 ? `${cards.tarefas_atrasadas} atrasada${cards.tarefas_atrasadas > 1 ? "s" : ""}` : "nenhuma atrasada"}
           tone={cards.tarefas_atrasadas > 0 ? "warning" : undefined}
-          to="/controladoria"
+          to={cards.tarefas_atrasadas > 0 ? "/controladoria?prazo=atrasado" : "/controladoria"}
         />
         <KpiCard
           icon={Clock} accent={cards.prazos_vencidos > 0 ? "destructive" : "warning"} label="Prazos próximos"
           value={cards.prazos_proximos_7d}
           hint={cards.prazos_vencidos > 0 ? `${cards.prazos_vencidos} vencido${cards.prazos_vencidos > 1 ? "s" : ""}` : "vencem em 7 dias"}
           tone={cards.prazos_vencidos > 0 ? "destructive" : undefined}
-          to="/controladoria"
+          to="/controladoria?prazo=semana"
         />
         {verFinanceiro ? (
           <KpiCard
@@ -587,7 +591,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
       </div>
 
       {/* Bloco central: evolução • áreas • mapa */}
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* Evolução */}
         <Card className="p-5 shadow-none xl:col-span-5">
           <SectionTitle
@@ -678,7 +682,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
                       className="flex items-center gap-2 rounded-lg px-1 py-1 text-xs transition-colors hover:bg-muted/60"
                     >
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: AREA_COLORS[i % AREA_COLORS.length] }} />
-                      <span className="flex-1 truncate capitalize">{a.area}</span>
+                      <span className="flex-1 truncate">{AREA_LABEL[a.area] ?? a.area}</span>
                       <span className="tabular-nums text-muted-foreground">{a.total} · {pct}%</span>
                     </Link>
                   );
@@ -731,7 +735,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
       </div>
 
       {/* Operação do dia: agenda • tarefas prioritárias • movimentações */}
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Card className="p-5 shadow-none xl:col-span-4">
           <SectionTitle title="Agenda de hoje" subtitle="Compromissos e prazos com vencimento hoje" link="/controladoria" />
           {agendaHoje.length === 0 ? (
@@ -740,7 +744,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
             <div className="relative space-y-3 pl-4">
               <span className="absolute bottom-2 left-1 top-2 w-px bg-border" />
               {agendaHoje.map((a: any) => (
-                <Link key={a.id} to="/controladoria" className="group block">
+                <Link key={a.id} to={`/controladoria?item=${a.id}`} className="group block">
                   <span className="absolute -ml-[19px] mt-1.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-primary" />
                   <div className="rounded-xl px-2 py-1.5 transition-colors group-hover:bg-muted/60">
                     <div className="flex items-center justify-between gap-2">
@@ -772,14 +776,14 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
                 return (
                   <Link
                     key={p.id}
-                    to="/controladoria"
+                    to={`/controladoria?item=${p.id}`}
                     className="flex items-center gap-3 rounded-xl border border-border/70 px-3 py-2.5 transition-colors hover:bg-muted/50"
                   >
                     <CircleDot className={cn("h-4 w-4 shrink-0", grave ? "text-destructive" : "text-warning")} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{p.titulo}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {p.clientes?.nome ?? "—"} • {p.processos?.numero_cnj ?? "—"}
+                        {p.clientes?.nome ?? "—"} • {cnj(p.processos?.numero_cnj)}
                       </p>
                     </div>
                     <Badge
@@ -811,7 +815,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
                 return (
                   <Link
                     key={p.id}
-                    to="/controladoria"
+                    to={`/controladoria?item=${p.id}`}
                     className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-muted/60"
                   >
                     <span
@@ -823,7 +827,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{p.titulo}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {cliente?.nome ?? "—"} • {processo?.numero_cnj ?? "—"}
+                        {cliente?.nome ?? "—"} • {cnj(processo?.numero_cnj)}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
@@ -844,7 +848,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
       {verFinanceiro && (
         <Card className="p-5 shadow-none">
           <SectionTitle title="Financeiro do mês" subtitle="Valores reais registrados no sistema" link="/financeiro" />
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <MiniStat label="Recebido no mês" value={formatBRL(cards.receita_mes)} tone="success" icon={TrendingUp} />
             <MiniStat label="A receber" value={formatBRL(cards.a_receber_mes)} tone="neutral" icon={DollarSign} />
             <MiniStat label="Em atraso" value={formatBRL(cards.em_atraso)} tone={cards.em_atraso > 0 ? "destructive" : "neutral"} icon={AlertTriangle} />
@@ -854,7 +858,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
       )}
 
       {/* Movimentações recentes */}
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Card className="p-5 shadow-none xl:col-span-8">
           <SectionTitle title="Movimentações recentes" subtitle="Andamentos DataJud detectados hoje" />
           {datajudHoje.length === 0 ? (
@@ -870,7 +874,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm">{textoLegivelPublicacao(a.descricao)}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {a.processos?.numero_cnj ?? "—"} • {a.processos?.clientes?.nome ?? "—"}
+                        {cnj(a.processos?.numero_cnj)} • {a.processos?.clientes?.nome ?? "—"}
                       </p>
                     </div>
                     <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
@@ -917,14 +921,14 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
             Visão complementar
           </p>
-          <div className="grid gap-4 xl:grid-cols-12">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             {verEquipe && (
               <Card className="p-5 shadow-none xl:col-span-8">
                 <SectionTitle title="Desempenho da equipe" subtitle="Atingimento de metas — mês atual" link="/equipe" />
                 {desempenho.length === 0 ? (
                   <EmptyState message="Sem dados de desempenho deste mês." />
                 ) : (
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {desempenho.map((d) => (
                       <div key={d.membro_id} className="rounded-xl border border-border/70 p-3">
                         <div className="mb-2 flex items-center gap-2">
@@ -1032,7 +1036,7 @@ function DashboardOperacional({ userId }: { userId: string }) {
       ]);
 
       if (!ativo) return;
-      setTarefasHoje(hojeRes.data ?? []);
+      setTarefasHoje(((hojeRes.data ?? []) as any[]).filter((t) => !ehPautaMarketing(t.titulo)));
       setPrazosSemana(semanaRes.data ?? []);
       setMeusProcessos(processosRes.data ?? []);
       setLoading(false);
@@ -1058,7 +1062,7 @@ function DashboardOperacional({ userId }: { userId: string }) {
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-5 shadow-none">
           <SectionTitle
             title="Minhas tarefas de hoje"
@@ -1069,27 +1073,34 @@ function DashboardOperacional({ userId }: { userId: string }) {
             <EmptyState message="Tudo em dia! Nenhuma tarefa para hoje." />
           ) : (
             <div className="space-y-1.5">
-              {tarefasHoje.map((t: any) => (
-                <Link
-                  key={t.id}
-                  to="/controladoria"
-                  className="flex items-center gap-3 rounded-xl border border-border/70 px-3 py-2.5 transition-colors hover:bg-muted/50"
-                >
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{t.titulo}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {umSo<any>(t.cliente)?.nome ?? "—"} • {umSo<any>(t.processo)?.numero_cnj ?? "—"}
-                    </p>
-                  </div>
-                  <Badge
-                    variant={t.prioridade === "alta" || t.prioridade === "urgente" ? "destructive" : "outline"}
-                    className="text-[10px]"
+              {/* Tarefas repetidas do mesmo processo viram uma linha só, com a contagem. */}
+              {agruparTarefasPorProcesso(tarefasHoje).map((g) => {
+                const t: any = g.primeira;
+                const varias = g.itens.length > 1;
+                return (
+                  <Link
+                    key={g.chave}
+                    to={`/controladoria?item=${t.id}`}
+                    className="flex items-center gap-3 rounded-xl border border-border/70 px-3 py-2.5 transition-colors hover:bg-muted/50"
                   >
-                    {t.prioridade}
-                  </Badge>
-                </Link>
-              ))}
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">
+                        {varias ? `${g.tituloBase} (${g.itens.length})` : g.tituloBase}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {umSo<any>(t.cliente)?.nome ?? "—"} • {cnj(umSo<any>(t.processo)?.numero_cnj)}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={t.prioridade === "alta" || t.prioridade === "urgente" ? "destructive" : "outline"}
+                      className="text-[10px]"
+                    >
+                      {t.prioridade}
+                    </Badge>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </Card>
@@ -1108,7 +1119,7 @@ function DashboardOperacional({ userId }: { userId: string }) {
                       <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{p.titulo}</p>
-                        <p className="truncate text-xs text-muted-foreground">{umSo<any>(p.processo)?.numero_cnj ?? "—"}</p>
+                        <p className="truncate text-xs text-muted-foreground">{cnj(umSo<any>(p.processo)?.numero_cnj)}</p>
                       </div>
                     </div>
                     <span className={cn("shrink-0 text-[11px] font-medium", diff <= 1 ? "text-destructive" : "text-muted-foreground")}>
@@ -1139,12 +1150,12 @@ function DashboardOperacional({ userId }: { userId: string }) {
                 <div className="flex min-w-0 items-center gap-3">
                   <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{p.numero_cnj ?? "Sem CNJ"}</p>
+                    <p className="truncate text-sm font-medium">{p.numero_cnj ? cnj(p.numero_cnj) : "Sem número"}</p>
                     <p className="truncate text-xs text-muted-foreground">{umSo<any>(p.cliente)?.nome ?? "—"}</p>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {p.area_direito && <Badge variant="outline" className="text-[10px] capitalize">{p.area_direito}</Badge>}
+                  {p.area_direito && <Badge variant="outline" className="text-[10px]">{AREA_LABEL[p.area_direito] ?? p.area_direito}</Badge>}
                   <Badge variant="secondary" className="text-[10px]">{p.status}</Badge>
                 </div>
               </Link>
@@ -1159,6 +1170,11 @@ function DashboardOperacional({ userId }: { userId: string }) {
 // =================================================================
 // HELPERS
 // =================================================================
+/** Número do processo com pontos e traço (formato CNJ), ou um traço quando não há. */
+function cnj(numero: string | null | undefined): string {
+  return numero ? formatCNJ(numero) : "—";
+}
+
 function SectionTitle({ title, subtitle, link }: { title: string; subtitle?: string; link?: string }) {
   return (
     <div className="mb-4 flex items-start justify-between gap-3">
@@ -1248,15 +1264,15 @@ function EmptyState({ message }: { message: string }) {
 function DashboardSkeleton() {
   return (
     <div className="space-y-8">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
       </div>
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Skeleton className="h-80 rounded-xl xl:col-span-5" />
         <Skeleton className="h-80 rounded-xl xl:col-span-4" />
         <Skeleton className="h-80 rounded-xl xl:col-span-3" />
       </div>
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Skeleton className="h-64 rounded-xl xl:col-span-4" />
         <Skeleton className="h-64 rounded-xl xl:col-span-4" />
         <Skeleton className="h-64 rounded-xl xl:col-span-4" />

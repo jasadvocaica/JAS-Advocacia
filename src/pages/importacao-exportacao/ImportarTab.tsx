@@ -2,11 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileSpreadsheet, FileText, Sparkles, Download, FileStack, Table as TableIcon, Landmark } from "lucide-react";
+import { FileSpreadsheet, FileText, Download, FileStack, Table as TableIcon, Landmark } from "lucide-react";
 import { gerarModeloProcessos, gerarModeloClientes } from "./modelos-planilha";
 import { ImportarCsvWizard } from "./importar/ImportarCsvWizard";
 import { ImportarDocxLoteDialog } from "./importar/ImportarDocxLoteDialog";
-import { EntradaAssistidaDialog } from "./importar/EntradaAssistidaDialog";
 import { ImportarPdpjPdfDialog } from "./importar/ImportarPdpjPdfDialog";
 import { ImportarInssPdfDialog } from "./importar/ImportarInssPdfDialog";
 
@@ -18,7 +17,6 @@ import { ImportarInssPdfDialog } from "./importar/ImportarInssPdfDialog";
 export function ImportarTab() {
   const [openCsv, setOpenCsv] = useState<null | "processos" | "clientes">(null);
   const [openDocx, setOpenDocx] = useState(false);
-  const [openAssistida, setOpenAssistida] = useState(false);
   const [openPdpj, setOpenPdpj] = useState(false);
   const [openInss, setOpenInss] = useState(false);
 
@@ -45,13 +43,6 @@ export function ImportarTab() {
           descricao="Importe várias petições antigas de uma vez como modelos editáveis. Selecione vários arquivos ou uma pasta inteira."
           onImportar={() => setOpenDocx(true)}
           textoBotao="Importar .docx em lote"
-        />
-        <CardImportar
-          icon={Sparkles}
-          titulo="Entrada assistida"
-          descricao="Cadastre processos um a um com busca automática no DataJud."
-          onImportar={() => setOpenAssistida(true)}
-          textoBotao="Iniciar cadastro"
         />
         <Card className="hover:border-gold/50 transition-colors">
           <CardHeader>
@@ -101,7 +92,6 @@ export function ImportarTab() {
         />
       )}
       <ImportarDocxLoteDialog open={openDocx} onOpenChange={setOpenDocx} />
-      <EntradaAssistidaDialog open={openAssistida} onOpenChange={setOpenAssistida} />
       <ImportarPdpjPdfDialog open={openPdpj} onOpenChange={setOpenPdpj} />
       <ImportarInssPdfDialog open={openInss} onOpenChange={setOpenInss} />
     </>

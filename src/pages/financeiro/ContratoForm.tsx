@@ -51,7 +51,7 @@ export default function ContratoForm() {
 
   const [form, setForm] = useState({
     cliente_id: params.get("cliente") ?? "",
-    processo_id: "",
+    processo_id: params.get("processo") ?? "",
     tipo: "fixo",
     status: "ativo",
     data_assinatura: new Date().toISOString().slice(0, 10),

@@ -205,7 +205,7 @@ let pagina;
 
   // 5f. Telas existentes, para visão geral
   await page.goto(`${BASE}/clientes`);
-  await page.getByText("Ana Sintética").first().waitFor();
+  await page.locator("text=Ana Sintética >> visible=true").first().waitFor();
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${OUT}/10-clientes.png`, fullPage: true });
   await page.goto(`${BASE}/clientes/c-a1`);

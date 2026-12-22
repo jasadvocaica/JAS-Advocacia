@@ -301,7 +301,7 @@ export default function NovaTarefaPanel({ open, onClose, clienteId, clienteNome,
                     mode="single"
                     selected={dataVencimento}
                     onSelect={setDataVencimento}
-                    initialFocus
+                    autoFocus
                     className="p-3 pointer-events-auto"
                   />
                 </PopoverContent>

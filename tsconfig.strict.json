@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
+    "noEmit": true
+  },
+  "include": [
+    "src/vite-env.d.ts",
+    "src/lib/**/*.ts",
+    "src/hooks/**/*.ts",
+    "src/hooks/**/*.tsx",
+    "src/contexts/**/*.tsx",
+    "src/components/**/*.tsx",
+    "src/pages/clientes/**/*.tsx",
+    "src/pages/processos/**/*.tsx",
+    "src/pages/Notificacoes.tsx"
+  ],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+}

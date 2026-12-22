@@ -1,6 +1,6 @@
 import { useComercial } from "@/pages/comercial/contratacoes/useComercial";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -24,7 +24,10 @@ import { Modulo } from "@/contexts/AuthContext";
 import { NotificacoesBadge } from "@/components/layout/NotificacoesBadge";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { GlobalSearch } from "@/components/layout/GlobalSearch";
-import { AssistenteFlutuante } from "@/components/assistente/AssistenteFlutuante";
+// O assistente flutuante carrega à parte, para o sistema abrir mais rápido.
+const AssistenteFlutuante = lazy(() =>
+  import("@/components/assistente/AssistenteFlutuante").then((m) => ({ default: m.AssistenteFlutuante })),
+);
 import { VisualizarComoDialog } from "@/components/VisualizarComoDialog";
 import { PreviewBanner } from "@/components/PreviewBanner";
 import { registrarErro } from "@/lib/telemetria";
@@ -420,7 +423,7 @@ export default function AppLayout() {
           <NotificacoesBadge />
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 relative isolate">
+        <main className="flex-1 min-w-0 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-24 relative isolate">
           <RouteErrorBoundary resetKey={location.pathname} modulo="app">
             <div key={location.pathname} className="animate-fade-in">
               <Outlet />
@@ -429,7 +432,11 @@ export default function AppLayout() {
         </main>
       </div>
 
-      {!location.pathname.startsWith("/documentos/pecas/") && <AssistenteFlutuante />}
+      {!location.pathname.startsWith("/documentos/pecas/") && (
+        <Suspense fallback={null}>
+          <AssistenteFlutuante />
+        </Suspense>
+      )}
     </div>
   );
 }

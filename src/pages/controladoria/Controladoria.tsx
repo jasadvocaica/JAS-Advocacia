@@ -14,9 +14,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { formatDateTime, formatDate } from "@/lib/format";
+import { formatDateTime, formatDate, formatCNJ } from "@/lib/format";
+import { tituloSemNumero } from "@/lib/agrupar-tarefas";
 import { cn } from "@/lib/utils";
 import { registrarErro } from "@/lib/telemetria";
+import { ehPautaMarketing, useMostrarMarketing } from "@/lib/pautas-marketing";
 import {
   ControladoriaItem, TIPO_LABELS, STATUS_LABELS, PRIORIDADE_LABELS,
   TIPO_CLASS, STATUS_CLASS, PRIORIDADE_CLASS, KANBAN_COLUMNS, TipoItem, StatusItem, Prioridade,
@@ -56,6 +58,8 @@ export default function Controladoria() {
   const [busca, setBusca] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipo>("todos");
   const [filtroPrioridade, setFiltroPrioridade] = useState<FiltroPrioridade>("todas");
+  // Pautas de marketing não são prazo jurídico: ficam fora da fila, salvo se a pessoa pedir.
+  const [mostrarMarketing, setMostrarMarketing] = useMostrarMarketing();
   // "todos" | "sem" | <user_id>
   const [filtroResponsavel, setFiltroResponsavel] = useState<string>(
     () => searchParams.get("responsavel") || "todos",
@@ -153,6 +157,8 @@ export default function Controladoria() {
     const q = busca.trim().toLowerCase();
     return itens.filter((it) => {
       if (clienteParam && it.cliente_id !== clienteParam) return false;
+      // Um link direto para o item sempre mostra o item, mesmo sendo de marketing.
+      if (!mostrarMarketing && ehPautaMarketing(it.titulo) && it.id !== itemParam) return false;
       if (filtroTipo !== "todos" && it.tipo !== filtroTipo) return false;
       if (filtroPrioridade !== "todas" && it.prioridade !== filtroPrioridade) return false;
       if (etapaParam && etapaAtualDe(it) !== etapaParam) return false;
@@ -172,12 +178,17 @@ export default function Controladoria() {
         if (!participaWorkflow(it, filtroResponsavel)) return false;
       }
       if (q) {
-        const blob = `${it.titulo} ${it.descricao ?? ""} ${it.cliente?.nome ?? ""} ${it.processo?.numero_cnj ?? ""} ${it.responsavel?.nome ?? ""}`.toLowerCase();
+        const blob = `${it.titulo} ${it.descricao ?? ""} ${it.cliente?.nome ?? ""} ${it.processo?.numero_cnj ?? ""} ${it.processo?.numero_cnj ? formatCNJ(it.processo.numero_cnj) : ""} ${it.responsavel?.nome ?? ""}`.toLowerCase();
         if (!blob.includes(q)) return false;
       }
       return true;
     });
-  }, [itens, busca, filtroTipo, filtroPrioridade, filtroResponsavel, etapaParam, prazoParam, clienteParam]);
+  }, [itens, busca, filtroTipo, filtroPrioridade, filtroResponsavel, etapaParam, prazoParam, clienteParam, mostrarMarketing, itemParam]);
+
+  const pautasMarketingAbertas = useMemo(
+    () => itens.filter((it) => ehPautaMarketing(it.titulo) && it.status !== "concluido" && it.status !== "cancelado").length,
+    [itens],
+  );
 
 
   const clienteFiltradoNome = clienteParam
@@ -365,6 +376,19 @@ export default function Controladoria() {
             {Object.entries(PRIORIDADE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
           </SelectContent>
         </Select>
+        {pautasMarketingAbertas > 0 && (
+          <Button
+            type="button"
+            variant={mostrarMarketing ? "default" : "outline"}
+            className="w-full lg:w-auto gap-2 shrink-0"
+            aria-pressed={mostrarMarketing}
+            onClick={() => setMostrarMarketing(!mostrarMarketing)}
+            title="As pautas de marketing não são prazos jurídicos"
+          >
+            {mostrarMarketing ? "Esconder pautas de marketing" : "Mostrar pautas de marketing"}
+            <Badge variant="secondary" className="font-mono tabular-nums">{pautasMarketingAbertas}</Badge>
+          </Button>
+        )}
       </div>
 
       {/* Chips de responsável */}
@@ -376,7 +400,7 @@ export default function Controladoria() {
             label="Todos"
           />
           {equipe.map((m) => {
-            const count = itens.filter((i) => i.responsavel_id === m.id && i.status !== "concluido" && i.status !== "cancelado").length;
+            const count = itens.filter((i) => i.responsavel_id === m.id && i.status !== "concluido" && i.status !== "cancelado" && (mostrarMarketing || !ehPautaMarketing(i.titulo))).length;
             return (
               <ChipResp
                 key={m.id}
@@ -561,10 +585,10 @@ function ItemRow({ item, onClick, onAcaoBia, currentUserId, onDelete, podeExclui
     const { error } = await supabase.rpc("reagendar_sync_google_calendar", { _item_id: item.id });
     setReagendandoAgenda(false);
     if (error) {
-      toast.error("Não foi possível reagendar o Google Calendar", { description: error.message });
+      toast.error("Não foi possível enviar para o Google Agenda", { description: error.message });
       return;
     }
-    toast.success("Sincronização com a agenda reagendada");
+    toast.success("Enviando para o Google Agenda");
     window.setTimeout(onAcaoBia, 1800);
   }
 
@@ -598,7 +622,7 @@ function ItemRow({ item, onClick, onAcaoBia, currentUserId, onDelete, podeExclui
             <Badge variant="outline" className="text-[10px] py-0 h-5 border-warning/40 text-warning">Sem responsável</Badge>
           )}
         </div>
-        <p className="text-sm font-medium truncate">{item.titulo}</p>
+        <p className="text-sm font-medium truncate">{item.processo?.numero_cnj ? tituloSemNumero(item.titulo) || item.titulo : item.titulo}</p>
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground mt-1">
           {item.tipo === "prazo_fatal" || item.tipo === "prazo_processual" ? (
             <>
@@ -613,7 +637,7 @@ function ItemRow({ item, onClick, onAcaoBia, currentUserId, onDelete, podeExclui
           )}
           {item.responsavel?.nome && <span>· {item.responsavel.nome.split(" ")[0]}</span>}
           {item.cliente && <span>· {item.cliente.nome}</span>}
-          {item.processo?.numero_cnj && <span>· {item.processo.numero_cnj}</span>}
+          {item.processo?.numero_cnj && <span>· {formatCNJ(item.processo.numero_cnj)}</span>}
           {item.google_evento?.google_event_id ? (
             <span className="inline-flex items-center gap-1 text-success" title={`Sincronizado com Google Calendar em ${new Date(item.google_evento.ultimo_sync).toLocaleString("pt-BR")}`}>
               <CalendarCheck className="w-3 h-3" /> Agenda sincronizada
@@ -632,8 +656,17 @@ function ItemRow({ item, onClick, onAcaoBia, currentUserId, onDelete, podeExclui
               </button>
             </span>
           ) : item.status !== "concluido" && item.status !== "cancelado" ? (
-            <span className="inline-flex items-center gap-1 text-warning" title="Aguardando retorno da integração com o Google Calendar">
-              <Clock className="w-3 h-3" /> Agenda pendente
+            <span className="inline-flex items-center gap-1 text-warning" title="O sistema ainda não recebeu a confirmação do Google Agenda para esta atividade">
+              <Clock className="w-3 h-3" /> Ainda não está no Google Agenda
+              <button
+                type="button"
+                onClick={reagendarAgenda}
+                disabled={reagendandoAgenda}
+                className="inline-flex items-center gap-1 underline underline-offset-2 disabled:opacity-50"
+              >
+                <RefreshCw className={cn("w-3 h-3", reagendandoAgenda && "animate-spin")} />
+                Enviar agora
+              </button>
             </span>
           ) : null}
         </div>

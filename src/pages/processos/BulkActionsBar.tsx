@@ -31,9 +31,9 @@ export function BulkActionsBar({ selecionados, onLimpar, onAtualizar }: Props) {
 
   return (
     <>
-      <div className="sticky top-0 z-30 -mx-1 px-4 py-2.5 bg-gold text-navy rounded-xl shadow-lg flex items-center justify-between gap-3 flex-wrap">
+      <div className="sticky top-0 z-30 -mx-1 px-4 py-2.5 bg-navy text-white rounded-xl shadow-lg flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 rounded-full bg-navy text-gold inline-flex items-center justify-center text-sm font-bold">
+          <span className="w-7 h-7 rounded-full bg-white text-navy inline-flex items-center justify-center text-sm font-bold">
             {selecionados.length}
           </span>
           <span className="font-display text-base">
@@ -50,7 +50,7 @@ export function BulkActionsBar({ selecionados, onLimpar, onAtualizar }: Props) {
           <Button size="sm" variant="secondary" onClick={() => setModal("parceiro")} className="gap-1.5">
             <UserPlus className="w-3.5 h-3.5" /> Parceiro
           </Button>
-          <Button size="sm" variant="ghost" onClick={onLimpar} className="text-navy hover:bg-navy/10 gap-1">
+          <Button size="sm" variant="ghost" onClick={onLimpar} className="text-white hover:bg-white/15 hover:text-white gap-1">
             <X className="w-3.5 h-3.5" /> Cancelar
           </Button>
         </div>

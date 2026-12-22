@@ -6,6 +6,8 @@ export interface EmptyStateAction {
   label: string;
   onClick?: () => void;
   to?: string;
+  /** Abre o link em outra aba (por exemplo, o Google Drive). */
+  externo?: boolean;
   variant?: "gold" | "outline" | "default" | "secondary";
   icon?: LucideIcon;
 }
@@ -56,7 +58,7 @@ export function EmptyState({
             if (a.to) {
               return (
                 <Button key={i} asChild variant={a.variant ?? (i === 0 ? "gold" : "outline")} size="sm">
-                  <a href={a.to}>{content}</a>
+                  <a href={a.to} {...(a.externo ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{content}</a>
                 </Button>
               );
             }

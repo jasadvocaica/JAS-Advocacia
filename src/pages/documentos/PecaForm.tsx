@@ -55,6 +55,7 @@ import {
 } from "@/lib/documentos-variaveis";
 import { sanitizarHtmlDocumento } from "@/lib/documentos-html-sanitize";
 import { exportarDocx, imprimirParaPDF } from "@/lib/documentos-export";
+import { ClientePicker } from "@/components/clientes/ClientePicker";
 import { toast } from "@/hooks/use-toast";
 import {
   ArrowLeft,
@@ -89,6 +90,16 @@ interface ClienteMin {
   cpf_cnpj: string | null;
 }
 
+const FONTES_PECA = [
+  "Bookman Old Style",
+  "Times New Roman",
+  "Arial",
+  "Calibri",
+  "Georgia",
+];
+const TAMANHOS_PECA = [10, 11, 12, 13, 14, 16];
+const ESPACAMENTOS_PECA = [1, 1.5, 2];
+
 export default function PecaForm() {
   const { id } = useParams<{ id?: string }>();
   const [search] = useSearchParams();
@@ -101,6 +112,7 @@ export default function PecaForm() {
       ? (categoriaParam as DocCategoria)
       : null;
   const autoAplicarModelo = search.get("auto") === "1";
+  const modeloIdInicial = search.get("modelo_id");
   const tarefaIdInicial = search.get("tarefa_id");
   const navigate = useNavigate();
   const { user, hasPermission, isGestor, roles } = useAuth();
@@ -355,6 +367,24 @@ export default function PecaForm() {
     [clientes, clienteId],
   );
 
+  // Peça de cliente inativo: busca o cliente para o nome e os processos aparecerem.
+  useEffect(() => {
+    if (!clienteId || clientes.length === 0) return;
+    if (clientes.some((c) => c.id === clienteId)) return;
+    let ativo = true;
+    void supabase
+      .from("clientes")
+      .select("id, nome, cpf_cnpj")
+      .eq("id", clienteId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (ativo && data) setClientes((lista) => [...lista, data as ClienteMin]);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [clienteId, clientes]);
+
   // Atualiza variáveis pendentes
   useEffect(() => {
     setVariaveisPendentes(extrairVariaveis(conteudoHtml));
@@ -364,28 +394,51 @@ export default function PecaForm() {
   // Pré-condições: parâmetros ?categoria=...&auto=1, modelos carregados,
   // cliente selecionado e ainda não aplicado nesta sessão.
   useEffect(() => {
-    if (!autoAplicarModelo || autoAplicado) return;
-    if (!categoriaInicial || !clienteId || modelos.length === 0) return;
-    const candidato = modelos.find((m) => m.categoria === categoriaInicial);
-    if (!candidato) {
+    if (autoAplicado || editando || modelos.length === 0) return;
+    // "Usar este modelo" na Biblioteca: deixa o modelo escolhido e aplica
+    // assim que houver cliente.
+    if (modeloIdInicial) {
+      const escolhido = modelos.find((m) => m.id === modeloIdInicial);
+      if (!escolhido) {
+        setAutoAplicado(true);
+        return;
+      }
+      setModeloSelecionado(escolhido.id);
+      if (!clienteId) return;
+      setAutoAplicado(true);
+      setTimeout(() => aplicarModeloPorId(escolhido.id, { confirmar: false }), 0);
+      return;
+    }
+    if (!autoAplicarModelo || !categoriaInicial || !clienteId) return;
+    const candidatos = modelos
+      .filter((m) => m.categoria === categoriaInicial)
+      .sort((a, b) => (b.uso_count ?? 0) - (a.uso_count ?? 0));
+    setAutoAplicado(true);
+    if (candidatos.length === 0) {
       toast({
         title: `Nenhum modelo de ${CATEGORIAS_LABEL[categoriaInicial]} cadastrado`,
         description:
           "Cadastre modelos em Documentos → Modelos para gerar automaticamente.",
         variant: "destructive",
       });
-      setAutoAplicado(true);
       return;
     }
-    setModeloSelecionado(candidato.id);
-    setAutoAplicado(true);
+    setModeloSelecionado(candidatos[0].id);
+    if (candidatos.length > 1) {
+      // Com mais de um modelo, a escolha é de quem está produzindo a peça.
+      setDadosAbertos(true);
+      toast({
+        title: `Há ${candidatos.length} modelos de ${CATEGORIAS_LABEL[categoriaInicial]}`,
+        description: "Confira o modelo em “Aplicar modelo” e clique em Aplicar.",
+      });
+      return;
+    }
     // Aplica no próximo tick — `aplicarModelo` lê `modeloSelecionado` do estado.
     setTimeout(() => {
-      // Chama um aplicador inline para usar o ID que acabamos de escolher
-      aplicarModeloPorId(candidato.id, { confirmar: false });
+      aplicarModeloPorId(candidatos[0].id, { confirmar: false });
     }, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoAplicarModelo, autoAplicado, categoriaInicial, clienteId, modelos]);
+  }, [autoAplicarModelo, autoAplicado, categoriaInicial, clienteId, modelos, modeloIdInicial, editando]);
 
   // Metadados e contexto também participam do salvamento automático.
   useEffect(() => {
@@ -652,6 +705,12 @@ export default function PecaForm() {
       }
       setCategoria(modelo.categoria as DocCategoria);
       if (!titulo) setTitulo(modelo.titulo);
+      // A peça herda a formatação do modelo (só valores que o formulário oferece).
+      if (modelo.fonte && FONTES_PECA.includes(modelo.fonte)) setFonte(modelo.fonte);
+      const tam = Math.round(Number(modelo.tamanho_fonte));
+      if (TAMANHOS_PECA.includes(tam)) setTamanhoFonte(tam);
+      const esp = Number(modelo.espacamento_entre_linhas);
+      if (ESPACAMENTOS_PECA.includes(esp)) setEspacamento(esp);
       supabase
         .from("doc_modelos")
         .update({ uso_count: (modelo.uso_count ?? 0) + 1 })
@@ -760,7 +819,17 @@ export default function PecaForm() {
 
   const variaveisDisponiveis = useMemo(() => listarVariaveisPadrao(), []);
 
+  // Avisa antes de exportar uma peça que ainda tem campos por preencher.
+  const confirmarExportacao = () => {
+    if (pendencias.length === 0) return true;
+    const exemplos = pendencias.slice(0, 3).join(", ");
+    return window.confirm(
+      `A peça ainda tem ${pendencias.length} ${pendencias.length === 1 ? "campo pendente" : "campos pendentes"} (${exemplos}${pendencias.length > 3 ? "…" : ""}). Exportar mesmo assim?`,
+    );
+  };
+
   const baixarDocx = async () => {
+    if (!confirmarExportacao()) return;
     try {
       await exportarDocx({
         titulo: titulo || "documento",
@@ -783,6 +852,7 @@ export default function PecaForm() {
   };
 
   const baixarPdf = async () => {
+    if (!confirmarExportacao()) return;
     try {
       await imprimirParaPDF({
         titulo: titulo || "documento",
@@ -1142,23 +1212,16 @@ export default function PecaForm() {
 
             <div className="md:col-span-6">
               <Label>Cliente *</Label>
-              <Select value={clienteId} onValueChange={setClienteId}>
-                <SelectTrigger>
-                  <SelectValue
-                    placeholder={
-                      clientes.length ? "Selecione um cliente" : "Carregando..."
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent className="max-h-[320px]">
-                  {clientes.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.nome}
-                      {c.cpf_cnpj ? ` — ${c.cpf_cnpj}` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <ClientePicker
+                value={clienteId || null}
+                disabled={readOnly}
+                placeholder="Buscar cliente por nome ou CPF"
+                onChange={(id, c) => {
+                  setClienteId(id ?? "");
+                  if (c && !clientes.some((x) => x.id === c.id))
+                    setClientes((lista) => [...lista, c as ClienteMin]);
+                }}
+              />
             </div>
             <div className="md:col-span-6">
               <Label>Processo (opcional)</Label>
@@ -1207,13 +1270,7 @@ export default function PecaForm() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {[
-                      "Bookman Old Style",
-                      "Times New Roman",
-                      "Arial",
-                      "Calibri",
-                      "Georgia",
-                    ].map((f) => (
+                    {FONTES_PECA.map((f) => (
                       <SelectItem key={f} value={f}>
                         {f}
                       </SelectItem>
@@ -1231,7 +1288,7 @@ export default function PecaForm() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {[10, 11, 12, 13, 14, 16].map((n) => (
+                    {TAMANHOS_PECA.map((n) => (
                       <SelectItem key={n} value={String(n)}>
                         {n} pt
                       </SelectItem>
@@ -1249,7 +1306,7 @@ export default function PecaForm() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {[1, 1.5, 2].map((n) => (
+                    {ESPACAMENTOS_PECA.map((n) => (
                       <SelectItem key={n} value={String(n)}>
                         {n}
                       </SelectItem>

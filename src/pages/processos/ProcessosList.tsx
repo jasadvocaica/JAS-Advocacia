@@ -32,6 +32,7 @@ import { ConsultarDatajudLoteDialog } from "@/pages/importacao-exportacao/import
 import { StatusBadge } from "@/components/processos/StatusBadge";
 import { BulkActionsBar } from "./BulkActionsBar";
 import { toast } from "sonner";
+import { AREA_LABEL } from "@/lib/catalogo-servicos";
 
 export default function ProcessosList() {
   const { hasPermission } = useAuth();
@@ -461,7 +462,52 @@ export default function ProcessosList() {
           <ProcessosKanban processos={filtered} statusList={statusList} />
         )
       ) : (
-      <Card>
+      <>
+      <Card className="md:hidden divide-y overflow-hidden">
+        {loading ? (
+          <div className="py-12 text-center text-muted-foreground">Carregando...</div>
+        ) : filtered.length === 0 ? (
+          <div className="py-12 px-4 text-center text-muted-foreground">
+            <Briefcase className="w-10 h-10 opacity-40 mx-auto mb-3" />
+            <p>Nenhum processo encontrado.</p>
+          </div>
+        ) : filtered.map((p: any) => {
+          const sel = selecionados.has(p.id);
+          return (
+            <div
+              key={p.id}
+              role="button"
+              tabIndex={0}
+              className={"flex items-start gap-3 px-4 py-3 active:bg-muted/40" + (sel ? " bg-muted/50" : "")}
+              onClick={() => navigate(`/processos/${p.id}`)}
+              onKeyDown={(e) => { if (e.key === "Enter") navigate(`/processos/${p.id}`); }}
+            >
+              <div className="pt-0.5" onClick={(e) => e.stopPropagation()}>
+                <Checkbox checked={sel} onCheckedChange={() => toggleSel(p.id)} aria-label="Selecionar processo" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-medium leading-snug break-words">{p.clientes?.nome ?? "Sem cliente"}</span>
+                  <div className="shrink-0">{statusBadge(p.status)}</div>
+                </div>
+                <div className="mt-0.5 font-mono text-xs text-muted-foreground break-all">
+                  {p.numero_cnj ? formatCNJ(p.numero_cnj) : (p.nb_inss ? `NB ${p.nb_inss}` : "Sem número")}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {[p.tipo_acao, p.tribunal_sigla, p.comarca].filter(Boolean).join(" · ") || "—"}
+                </div>
+                {p.ultimo_andamento && (
+                  <div className="mt-1 text-xs">
+                    <span className="text-muted-foreground">{new Date(p.ultimo_andamento.data).toLocaleDateString("pt-BR")}: </span>
+                    <span className="line-clamp-2">{p.ultimo_andamento.descricao ?? "—"}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </Card>
+      <Card className="hidden md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -532,7 +578,7 @@ export default function ProcessosList() {
                 <TableCell className="text-sm max-w-[220px] truncate" title={parteContraria(p)}>{parteContraria(p)}</TableCell>
                 <TableCell className="text-sm">
                   <div>{p.tipo_acao ?? "—"}</div>
-                  <div className="text-xs text-muted-foreground capitalize">{p.area_direito ?? p.tipo}</div>
+                  <div className="text-xs text-muted-foreground">{AREA_LABEL[p.area_direito] ?? p.area_direito ?? (p.tipo === "administrativo" ? "Administrativo" : "Judicial")}</div>
                 </TableCell>
                 <TableCell className="text-sm">
                   <div>{p.tribunal_sigla ?? "—"}</div>
@@ -579,6 +625,7 @@ export default function ProcessosList() {
           </TableBody>
         </Table>
       </Card>
+      </>
       )}
 
       <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>

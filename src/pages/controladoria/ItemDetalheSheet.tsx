@@ -16,7 +16,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatCNJ } from "@/lib/format";
 import { textoLegivelPublicacao } from "@/lib/publicacao-texto";
 import {
   ControladoriaItem, TIPO_LABELS, STATUS_LABELS, PRIORIDADE_LABELS,
@@ -272,7 +272,7 @@ export default function ItemDetalheSheet({ itemId, onOpenChange, onEdit, onChang
         {item.processo && (
           <div>
             <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Processo</p>
-            <p className="font-mono text-xs">{item.processo.numero_cnj || item.processo.tipo_acao || "—"}</p>
+            <p className="font-mono text-xs">{item.processo.numero_cnj ? formatCNJ(item.processo.numero_cnj) : item.processo.tipo_acao || "—"}</p>
           </div>
         )}
         {item.data_intimacao && (
@@ -543,7 +543,7 @@ export default function ItemDetalheSheet({ itemId, onOpenChange, onEdit, onChang
                   <ContextoCampo label="Cliente" value={item.cliente?.nome ?? "—"} href={item.cliente?.id ? `/clientes/${item.cliente.id}` : undefined} />
                   <ContextoCampo
                     label="Processo"
-                    value={item.processo?.numero_cnj || item.processo?.tipo_acao || "—"}
+                    value={item.processo?.numero_cnj ? formatCNJ(item.processo.numero_cnj) : item.processo?.tipo_acao || "—"}
                     href={item.processo?.id ? `/processos/${item.processo.id}` : undefined}
                   />
                   <ContextoCampo label="Responsável" value={item.responsavel?.nome ?? "Sem responsável"} />

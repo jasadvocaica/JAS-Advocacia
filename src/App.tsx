@@ -47,6 +47,7 @@ const ClientesList = lazy(() => import("@/pages/clientes/ClientesList"));
 const ClienteForm = lazy(() => import("@/pages/clientes/ClienteForm"));
 const ClienteDetalhe = lazy(() => import("@/pages/clientes/ClienteDetalhe"));
 const ClientesDuplicados = lazy(() => import("@/pages/clientes/ClientesDuplicados"));
+const CompletarCadastros = lazy(() => import("@/pages/clientes/CompletarCadastros"));
 const AtendimentosList = lazy(() => import("@/pages/clientes/AtendimentosList"));
 const TriagemList = lazy(() => import("@/pages/triagem/TriagemList"));
 const FichaAtendimentoPage = lazy(() => import("@/pages/clientes/FichaAtendimentoPage"));
@@ -327,6 +328,7 @@ const AppRoutes = () => {
 
         <Route path="/clientes" element={<ProtectedRoute requireModulo="clientes"><ClientesList /></ProtectedRoute>} />
         <Route path="/clientes/duplicados" element={<ProtectedRoute requireModulo="clientes" requireAcao="editar"><ClientesDuplicados /></ProtectedRoute>} />
+        <Route path="/clientes/completar" element={<ProtectedRoute requireModulo="clientes" requireAcao="editar"><CompletarCadastros /></ProtectedRoute>} />
         <Route path="/clientes/novo" element={<ProtectedRoute requireModulo="clientes" requireAcao="criar"><ClienteForm /></ProtectedRoute>} />
         <Route path="/clientes/:id" element={<ProtectedRoute requireModulo="clientes"><ClienteDetalhe /></ProtectedRoute>} />
         <Route path="/clientes/:id/editar" element={<ProtectedRoute requireModulo="clientes" requireAcao="editar"><ClienteForm /></ProtectedRoute>} />

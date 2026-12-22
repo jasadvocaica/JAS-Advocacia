@@ -1,6 +1,6 @@
 import DemandasComerciais from "@/pages/marketing/DemandasComerciais";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -9,10 +9,12 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowLeft, Pencil, Loader2, MessageCircle, Plus, UserX, Briefcase, ListChecks,
-  User, Lock, Folder, Wallet, Stethoscope, History, Headphones, KeyRound, Merge, Scale,
+  User, Lock, Folder, Wallet, FileSignature, History, Headphones, KeyRound, Merge, Scale,
 } from "lucide-react";
 import { UnificarClienteDialog } from "./UnificarClienteDialog";
 import { formatCpfCnpj, formatDate } from "@/lib/format";
+import { linkBuscaPastaDrive } from "@/lib/pasta-drive";
+import { faltasNoCadastro } from "@/lib/cadastro-incompleto";
 import { toast } from "sonner";
 import {
   STATUS_OPTS, STATUS_CLASS, ORIGEM_OPTS, calcularIdade, iniciais, whatsappLink,
@@ -25,7 +27,7 @@ import AtendimentosTab from "./tabs/AtendimentosTab";
 import CredenciaisTab from "./tabs/CredenciaisTab";
 import DocumentosTab from "./tabs/DocumentosTab";
 import FinanceiroTab from "./tabs/FinanceiroTab";
-import PlaceholderTab from "./tabs/PlaceholderTab";
+import { PecasVinculadas } from "@/pages/documentos/PecasVinculadas";
 import TarefasTab from "./tabs/tarefas/TarefasTab";
 import NovaTarefaPanel from "./tabs/tarefas/NovaTarefaPanel";
 import ResumoTarefasBanner from "./tabs/tarefas/ResumoTarefasBanner";
@@ -37,12 +39,18 @@ const findOrigem = (v: string | null) => ORIGEM_OPTS.find((o) => o.v === v)?.l ?
 export default function ClienteDetalhe() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { hasPermission } = useAuth();
+  const { hasPermission, isGestor } = useAuth();
   const [cliente, setCliente] = useState<any>(null);
   const [processos, setProcessos] = useState<any[]>([]);
   const [advogadoNome, setAdvogadoNome] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState("dados");
+  const [searchParamsAba, setSearchParamsAba] = useSearchParams();
+  const tab = searchParamsAba.get("aba") || "dados";
+  const setTab = (v: string) => {
+    const p = new URLSearchParams(searchParamsAba);
+    if (v === "dados") p.delete("aba"); else p.set("aba", v);
+    setSearchParamsAba(p, { replace: true });
+  };
   const [novaTarefaAberto, setNovaTarefaAberto] = useState(false);
   const [tarefasReloadKey, setTarefasReloadKey] = useState(0);
   const [unificarAberto, setUnificarAberto] = useState(false);
@@ -71,7 +79,13 @@ export default function ClienteDetalhe() {
   useEffect(() => { load(); }, [id]);
 
   async function inativar() {
-    const novoStatus = cliente.status === "ativo" ? "inativo" : "ativo";
+    const atual = cliente.status ?? (cliente.ativo ? "ativo" : "inativo");
+    const novoStatus = atual === "ativo" ? "inativo" : "ativo";
+    if (
+      novoStatus === "inativo" &&
+      !window.confirm(`Inativar ${cliente.nome}? A ficha, os processos e os documentos ficam guardados e você pode reativar depois.`)
+    )
+      return;
     const { error } = await supabase
       .from("clientes")
       .update({ status: novoStatus, ativo: novoStatus === "ativo" })
@@ -88,6 +102,7 @@ export default function ClienteDetalhe() {
   const statusLabel = STATUS_OPTS.find((s) => s.v === status)?.l ?? status;
   const idade = calcularIdade(cliente.nascimento);
   const wpp = whatsappLink(cliente.whatsapp || cliente.telefones?.[0]);
+  const pastaDrive = linkBuscaPastaDrive(cliente.nome);
   const podeEditar = hasPermission("clientes", "editar");
 
   return (
@@ -96,7 +111,7 @@ export default function ClienteDetalhe() {
         <Button variant="ghost" size="sm" onClick={() => navigate("/clientes")}>
           <ArrowLeft className="w-4 h-4" /> Voltar
         </Button>
-        {podeEditar && (
+        {podeEditar && isGestor && (
           <Button variant="outline" size="sm" onClick={() => setUnificarAberto(true)}>
             <Merge className="w-4 h-4" /> Unificar com outro
           </Button>
@@ -118,7 +133,7 @@ export default function ClienteDetalhe() {
         <Card className="p-6 space-y-5 lg:sticky lg:top-6 self-start">
           <div className="flex flex-col items-center text-center space-y-3">
             <div className="w-20 h-20 rounded-full bg-navy flex items-center justify-center">
-              <span className="font-display text-2xl text-gold">{iniciais(cliente.nome)}</span>
+              <span className="font-display text-2xl font-semibold text-white">{iniciais(cliente.nome)}</span>
             </div>
             <div>
               <h1 className="font-display text-xl leading-tight">{cliente.nome}</h1>
@@ -132,7 +147,9 @@ export default function ClienteDetalhe() {
           <div className="space-y-2.5 text-sm">
             {cliente.cpf_cnpj && (
               <div>
-                <p className="text-xs uppercase tracking-wider text-muted-foreground">CPF</p>
+                <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                  {cliente.cpf_cnpj.replace(/\D/g, "").length === 14 ? "CNPJ" : "CPF"}
+                </p>
                 <p className="font-mono">{formatCpfCnpj(cliente.cpf_cnpj)}</p>
               </div>
             )}
@@ -162,6 +179,14 @@ export default function ClienteDetalhe() {
             <Button variant="outline" className="w-full" asChild>
               <a href={wpp} target="_blank" rel="noopener noreferrer">
                 <MessageCircle className="w-4 h-4" /> Abrir WhatsApp
+              </a>
+            </Button>
+          )}
+
+          {pastaDrive && (
+            <Button variant="outline" className="w-full" asChild>
+              <a href={pastaDrive} target="_blank" rel="noopener noreferrer" title="Procura a pasta do cliente no Google Drive">
+                <Folder className="w-4 h-4" /> Abrir pasta no Drive
               </a>
             </Button>
           )}
@@ -205,6 +230,22 @@ export default function ClienteDetalhe() {
 
         {/* COLUNA DIREITA — ABAS */}
         <div className="space-y-4">
+          {(() => {
+            const faltas = faltasNoCadastro(cliente);
+            if (faltas.length === 0) return null;
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-2.5 text-sm">
+                <span>
+                  Cadastro incompleto: falta {faltas.join(", ").replace(/, ([^,]*)$/, " e $1").toLowerCase().replace("cpf/cnpj", "CPF/CNPJ")}.
+                </span>
+                {podeEditar && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link to={`/clientes/${id}/editar`}>Completar</Link>
+                  </Button>
+                )}
+              </div>
+            );
+          })()}
           <ResumoTarefasBanner
             clienteId={cliente.id}
             podeCriar={hasPermission("controladoria", "criar")}
@@ -222,7 +263,7 @@ export default function ClienteDetalhe() {
               <TabsTrigger value="processos"><Briefcase className="w-3.5 h-3.5 mr-1.5" /> Processos ({processos.length})</TabsTrigger>
               <TabsTrigger value="tarefas"><ListChecks className="w-3.5 h-3.5 mr-1.5" /> Tarefas</TabsTrigger>
               <TabsTrigger value="financeiro"><Wallet className="w-3.5 h-3.5 mr-1.5" /> Financeiro</TabsTrigger>
-              <TabsTrigger value="saude"><Stethoscope className="w-3.5 h-3.5 mr-1.5" /> Saúde</TabsTrigger>
+              <TabsTrigger value="pecas"><FileSignature className="w-3.5 h-3.5 mr-1.5" /> Peças</TabsTrigger>
               <TabsTrigger value="atendimentos"><Headphones className="w-3.5 h-3.5 mr-1.5" /> Atendimentos</TabsTrigger>
               <TabsTrigger value="servicos">Serviços e oportunidades</TabsTrigger>
               <TabsTrigger value="historico"><History className="w-3.5 h-3.5 mr-1.5" /> Histórico</TabsTrigger>
@@ -264,13 +305,8 @@ export default function ClienteDetalhe() {
               <FinanceiroTab clienteId={cliente.id} />
             </TabsContent>
 
-            <TabsContent value="saude" className="mt-4">
-              <PlaceholderTab
-                titulo="Saúde / Perícia"
-                descricao="CID principal e secundários, grau de incapacidade, médico assistente e histórico de perícias INSS — para processos previdenciários."
-                fase="Fase 3"
-                icon={Stethoscope}
-              />
+            <TabsContent value="pecas" className="mt-4">
+              <PecasVinculadas clienteId={cliente.id} />
             </TabsContent>
 
             <TabsContent value="atendimentos" className="mt-4">

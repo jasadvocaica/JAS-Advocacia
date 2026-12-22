@@ -97,6 +97,9 @@ jobs:
       - name: Verificar TypeScript
         run: npx tsc --noEmit -p tsconfig.app.json
 
+      - name: Checagem rigorosa (partes já revisadas do código)
+        run: npx tsc -p tsconfig.strict.json
+
       - name: Validar worker VPS e healthcheck
         run: node --test deploy/vps/worker.test.mjs
 

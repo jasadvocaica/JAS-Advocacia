@@ -1,3 +1,4 @@
+import { formatCNJ } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { isPast, isToday } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -381,7 +382,7 @@ function KanbanCard({ item, draggable, onClick, currentUserId, onDragStateChange
       <p className={cn("text-[13px] font-medium leading-snug mb-1 line-clamp-2", participa && "text-muted-foreground")}>{item.titulo}</p>
       {(item.cliente?.nome || item.processo?.numero_cnj) && (
         <p className="text-[11px] text-muted-foreground line-clamp-1 mb-2">
-          {item.cliente?.nome ?? item.processo?.numero_cnj}
+          {item.cliente?.nome ?? (item.processo?.numero_cnj ? formatCNJ(item.processo.numero_cnj) : "")}
         </p>
       )}
       <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50">

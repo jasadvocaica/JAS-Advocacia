@@ -1,12 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Loader2, BellOff, Check, Trash2, ExternalLink, Bell } from "lucide-react";
+import { Loader2, BellOff, Check, Trash2, ExternalLink, Bell, Eraser } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { CATEGORIAS_NOTIFICACAO, categoriaDaNotificacao, type CategoriaNotificacao } from "@/lib/categorias-notificacao";
 
 interface Notificacao {
   id: string;
@@ -38,6 +43,10 @@ export default function Notificacoes() {
   const { user } = useAuth();
   const [items, setItems] = useState<Notificacao[]>([]);
   const [loading, setLoading] = useState(true);
+  const [categoria, setCategoria] = useState<CategoriaNotificacao | "todas">("todas");
+  const [soNaoLidas, setSoNaoLidas] = useState(false);
+  const [limparAberto, setLimparAberto] = useState(false);
+  const [limpando, setLimpando] = useState(false);
 
   const carregar = async () => {
     if (!user) return;
@@ -71,13 +80,53 @@ export default function Notificacoes() {
     carregar();
   };
 
+  // Apaga só as notificações já lidas há mais de 30 dias, depois de confirmar.
+  const limparLidasAntigas = async () => {
+    if (!user) return;
+    setLimpando(true);
+    const limite = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { error, count } = await supabase
+      .from("notificacoes")
+      .delete({ count: "exact" })
+      .eq("user_id", user.id)
+      .eq("lida", true)
+      .lt("criado_em", limite);
+    setLimpando(false);
+    setLimparAberto(false);
+    if (error) {
+      toast.error("Não foi possível limpar", { description: error.message });
+      return;
+    }
+    toast.success(count ? `${count} notificação(ões) antiga(s) apagada(s)` : "Nenhuma notificação lida com mais de 30 dias");
+    carregar();
+  };
+
   const excluir = async (id: string) => {
     await supabase.from("notificacoes").delete().eq("id", id);
     setItems((prev) => prev.filter((x) => x.id !== id));
   };
 
-  const grupos = agruparPorData(items);
   const naoLidas = items.filter((x) => !x.lida).length;
+
+  // Quantas notificações (respeitando "só não lidas") há em cada assunto
+  const contagem = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const n of items) {
+      if (soNaoLidas && n.lida) continue;
+      const cat = categoriaDaNotificacao(n);
+      c[cat] = (c[cat] ?? 0) + 1;
+    }
+    return c;
+  }, [items, soNaoLidas]);
+
+  const visiveis = useMemo(() => items.filter((n) => {
+    if (soNaoLidas && n.lida) return false;
+    if (categoria !== "todas" && categoriaDaNotificacao(n) !== categoria) return false;
+    return true;
+  }), [items, soNaoLidas, categoria]);
+
+  const grupos = agruparPorData(visiveis);
+  const totalFiltro = soNaoLidas ? naoLidas : items.length;
 
   return (
     <div className="space-y-6">
@@ -90,7 +139,31 @@ export default function Notificacoes() {
             <Check className="w-4 h-4 mr-2" /> Marcar todas como lidas
           </Button>
         )}
+        <Button variant="ghost" onClick={() => setLimparAberto(true)} title="Apaga as notificações lidas há mais de 30 dias">
+          <Eraser className="w-4 h-4 mr-2" /> Limpar lidas antigas
+        </Button>
       </PageHeader>
+
+      <AlertDialog open={limparAberto} onOpenChange={(o) => !limpando && setLimparAberto(o)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Limpar notificações antigas?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Vamos apagar só as notificações que você já leu há mais de 30 dias. As não lidas e as recentes continuam aqui.
+              Isso não pode ser desfeito.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={limpando}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={limpando}
+              onClick={(e) => { e.preventDefault(); void limparLidasAntigas(); }}
+            >
+              {limpando ? <Loader2 className="w-4 h-4 animate-spin" /> : "Apagar lidas antigas"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {loading ? (
         <div className="py-16 text-center"><Loader2 className="w-5 h-5 animate-spin mx-auto" /></div>
@@ -101,6 +174,41 @@ export default function Notificacoes() {
         </div>
       ) : (
         <div className="space-y-6">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar notificações">
+            <Button
+              size="sm"
+              variant={categoria === "todas" ? "default" : "outline"}
+              className="h-8"
+              aria-pressed={categoria === "todas"}
+              onClick={() => setCategoria("todas")}
+            >
+              Todas <span className="ml-1.5 tabular-nums opacity-70">{totalFiltro}</span>
+            </Button>
+            {CATEGORIAS_NOTIFICACAO.filter((c) => (contagem[c.v] ?? 0) > 0 || categoria === c.v).map((c) => (
+              <Button
+                key={c.v}
+                size="sm"
+                variant={categoria === c.v ? "default" : "outline"}
+                className="h-8"
+                aria-pressed={categoria === c.v}
+                onClick={() => setCategoria(c.v)}
+              >
+                {c.l} <span className="ml-1.5 tabular-nums opacity-70">{contagem[c.v] ?? 0}</span>
+              </Button>
+            ))}
+            <Button
+              size="sm"
+              variant={soNaoLidas ? "default" : "ghost"}
+              className="h-8"
+              aria-pressed={soNaoLidas}
+              onClick={() => setSoNaoLidas((v) => !v)}
+            >
+              Só não lidas
+            </Button>
+          </div>
+          {visiveis.length === 0 && (
+            <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma notificação neste filtro.</p>
+          )}
           {Object.entries(grupos).map(([titulo, lista]) => lista.length > 0 && (
             <div key={titulo}>
               <h3 className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-2 px-1">{titulo}</h3>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, Link, useLocation } from "react-router-dom";
+import { useNavigate, useParams, Link, useLocation, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -99,7 +99,12 @@ export default function ProcessoForm() {
   const isEdit = !!id;
   const navigate = useNavigate();
   const location = useLocation();
-  const prefill = (location.state as { prefill?: Partial<typeof initialForm> } | null)?.prefill;
+  const [searchParams] = useSearchParams();
+  const clienteDaUrl = searchParams.get("cliente");
+  const prefill: Partial<typeof initialForm> | undefined = {
+    ...(clienteDaUrl ? { cliente_id: clienteDaUrl } : {}),
+    ...((location.state as { prefill?: Partial<typeof initialForm> } | null)?.prefill ?? {}),
+  };
 
   const [clientes, setClientes] = useState<ClienteOpt[]>([]);
   const [parceiros, setParceiros] = useState<ParceiroOpt[]>([]);
@@ -116,7 +121,8 @@ export default function ProcessoForm() {
     enabled: !loading,
     hasContent: (v) => Boolean(v.form.numero_cnj || v.form.tipo_acao || v.form.observacoes_internas || v.partes.length > 0),
     onRestore: (d) => {
-      if (d.form) setForm((f) => ({ ...f, ...d.form }));
+      // O cliente escolhido ao abrir pela ficha do cliente vale mais que o rascunho antigo.
+      if (d.form) setForm((f) => ({ ...f, ...d.form, ...(clienteDaUrl ? { cliente_id: clienteDaUrl } : {}) }));
       if (Array.isArray(d.partes)) setPartes(d.partes);
     },
   });
@@ -269,7 +275,8 @@ export default function ProcessoForm() {
 
     const { data: processoId, error } = await comRetry(async () =>
       await supabase.rpc("salvar_processo_com_partes", {
-        _processo_id: id ?? null,
+        // Processo novo vai sem id; a função do banco aceita vazio (o tipo gerado não mostra isso).
+        _processo_id: (id ?? null) as string,
         _processo: payload,
         _partes: partesValidas,
       }),

@@ -111,6 +111,7 @@ export default function DocumentosTab({ clienteId }: Props) {
 
   const podeCriar = hasPermission("documentos", "criar");
   const podeExcluir = hasPermission("documentos", "excluir");
+  const podeEditarDoc = hasPermission("documentos", "editar");
 
   function gerarPeca(categoriaPeca: "procuracao" | "contrato" | "notificacao") {
     navigate(
@@ -201,12 +202,13 @@ export default function DocumentosTab({ clienteId }: Props) {
   async function handleDelete() {
     if (!removing) return;
     try {
+      // Primeiro o registro: se falhar, o arquivo continua guardado e nada se perde.
+      const { error } = await supabase.from("documentos").delete().eq("id", removing.id);
+      if (error) throw error;
       const { error: stErr } = await supabase.storage
         .from("documentos")
         .remove([removing.url]);
       if (stErr) console.warn("storage remove error", stErr);
-      const { error } = await supabase.from("documentos").delete().eq("id", removing.id);
-      if (error) throw error;
       toast.success("Documento excluído");
       setRemoving(null);
       await load();
@@ -357,6 +359,7 @@ export default function DocumentosTab({ clienteId }: Props) {
                             <Switch
                               checked={d.compartilhar_com_parceiro}
                               onCheckedChange={(v) => toggleCompartilhar(d, v)}
+                              disabled={!podeEditarDoc}
                               aria-label="Compartilhar com parceiro"
                             />
                           </div>

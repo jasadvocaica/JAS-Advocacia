@@ -14,6 +14,7 @@ import { ArrowLeft, Loader2, Merge, ShieldAlert, ExternalLink } from "lucide-rea
 import { toast } from "sonner";
 import { formatCpfCnpj, onlyDigits } from "@/lib/format";
 import { normalizarNomeCliente } from "@/lib/validacoes-cadastro-cliente";
+import { agruparNomesParecidos } from "@/lib/nomes-parecidos";
 
 interface Dup {
   id: string;
@@ -77,6 +78,11 @@ export default function ClientesDuplicados() {
     Object.entries(porNome).forEach(([nome, lista]) => {
       if (lista.length > 1) map[`nome:${nome}`] = lista;
     });
+    // Nomes parecidos (letra trocada, sobrenome a mais, só o primeiro nome):
+    // apenas para conferência, nunca unificados automaticamente.
+    agruparNomesParecidos(((data ?? []) as any[]) as Dup[]).forEach((lista, i) => {
+      map[`parecido:${i}`] = lista;
+    });
 
     setGrupos(map);
     setLoading(false);
@@ -125,21 +131,22 @@ export default function ClientesDuplicados() {
       {loading ? (
         <div className="flex items-center justify-center py-12"><Loader2 className="w-6 h-6 animate-spin" /></div>
       ) : totalGrupos === 0 ? (
-        <Card className="p-8 text-center text-muted-foreground">Nenhum documento repetido ou homônimo exato encontrado.</Card>
+        <Card className="p-8 text-center text-muted-foreground">Nenhum documento repetido, homônimo ou nome parecido encontrado.</Card>
       ) : (
         <div className="space-y-4">
           {Object.entries(grupos).map(([chave, lista]) => {
             const [criterio, valor] = chave.split(":", 2);
             const documentoDuplicado = criterio === "documento";
+            const nomeParecido = criterio === "parecido";
             return (
             <Card key={chave} className="p-4 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                    {documentoDuplicado ? "CPF/CNPJ repetido" : "Mesmo nome — possível homônimo"}
+                    {documentoDuplicado ? "CPF/CNPJ repetido" : nomeParecido ? "Nomes parecidos — confira se é a mesma pessoa" : "Mesmo nome — possível homônimo"}
                   </p>
                   <p className={documentoDuplicado ? "font-mono font-semibold" : "font-semibold truncate"}>
-                    {documentoDuplicado ? formatCpfCnpj(valor) : lista[0]?.nome}
+                    {documentoDuplicado ? formatCpfCnpj(valor) : nomeParecido ? lista.map((c) => c.nome).join(" · ") : lista[0]?.nome}
                   </p>
                 </div>
                 <Badge variant="outline">{lista.length} cadastros</Badge>
