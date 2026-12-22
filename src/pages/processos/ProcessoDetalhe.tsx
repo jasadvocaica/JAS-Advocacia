@@ -48,6 +48,7 @@ import {
   PRIORIDADE_CLASS as CTRL_PRIO_CLASS,
   type ControladoriaItem,
 } from "@/pages/controladoria/types";
+import { rotuloArea } from "@/lib/catalogo-servicos";
 
 interface Processo {
   id: string;
@@ -484,7 +485,7 @@ export default function ProcessoDetalhe() {
             </div>
             <div>
               <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Área</div>
-              <div className="text-xs font-medium leading-tight">{proc.area_direito ?? "—"}</div>
+              <div className="text-xs font-medium leading-tight">{proc.area_direito ? rotuloArea(proc.area_direito) : "—"}</div>
             </div>
           </div>
 

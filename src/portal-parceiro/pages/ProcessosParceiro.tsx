@@ -13,6 +13,7 @@ import { Briefcase, Loader2, Search, AlertTriangle, ArrowUpDown, PlusCircle } fr
 import { Toggle } from "@/components/ui/toggle";
 import { formatDate } from "@/lib/format";
 import type { PortalParceiroContext } from "../PortalParceiroLayout";
+import { rotuloArea } from "@/lib/catalogo-servicos";
 
 interface Row {
   processo_id: string;
@@ -215,7 +216,7 @@ export default function ProcessosParceiro() {
                     <p className="font-medium truncate">{p.numero_cnj ?? p.nb_inss ?? "—"}</p>
                     <p className="text-xs text-muted-foreground truncate">{p.clientes?.nome ?? "—"}</p>
                   </div>
-                  <div className="col-span-6 sm:col-span-2 text-xs">{p.area_direito ?? "—"}</div>
+                  <div className="col-span-6 sm:col-span-2 text-xs">{p.area_direito ? rotuloArea(p.area_direito) : "—"}</div>
                   <div className="col-span-6 sm:col-span-2">
                     <Badge variant="outline" className="text-[10px]">{p.status.replace("_", " ")}</Badge>
                   </div>

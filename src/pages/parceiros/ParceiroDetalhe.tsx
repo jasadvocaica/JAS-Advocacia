@@ -18,6 +18,7 @@ import {
   PARTICIPACAO_LABEL, mascararConta,
 } from "./types";
 import { ParceiroAvatar } from "./ParceiroAvatar";
+import { rotuloArea } from "@/lib/catalogo-servicos";
 
 export default function ParceiroDetalhe() {
   const { id } = useParams();
@@ -283,7 +284,7 @@ export default function ParceiroDetalhe() {
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">
                             {v.processos?.numero_cnj ?? v.processos?.nb_inss ?? "Sem nº"}
-                            {v.processos?.area_direito && <> · {v.processos.area_direito}</>}
+                            {v.processos?.area_direito && <> · {rotuloArea(v.processos.area_direito)}</>}
                             {v.percentual_atuacao != null && <> · {v.percentual_atuacao}% atuação</>}
                             {v.percentual_indicacao != null && <> · {v.percentual_indicacao}% indicação</>}
                           </p>
