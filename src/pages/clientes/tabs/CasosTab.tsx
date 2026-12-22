@@ -48,7 +48,7 @@ export default function CasosTab({ clienteId, clienteNome }: { clienteId: string
       <Card>
         <div className="flex items-center justify-between p-4">
           <h3 className="font-semibold">Casos contratados</h3>
-          {podeCriar && <Button size="sm" onClick={() => setNovo(true)}><Plus className="w-4 h-4 mr-1" /> Novo caso</Button>}
+          {podeCriar && !indisponivel && <Button size="sm" onClick={() => setNovo(true)}><Plus className="w-4 h-4 mr-1" /> Novo caso</Button>}
         </div>
         {carregando ? (
           <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin" /></div>
