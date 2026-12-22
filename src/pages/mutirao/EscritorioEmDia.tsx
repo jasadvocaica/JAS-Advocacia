@@ -130,8 +130,8 @@ export default function EscritorioEmDia() {
       <div>
         <PageHeader title="Operação Escritório em Dia" />
         <Card className="p-6">
-          <EmptyState icon={AlertTriangle} title="Módulo aguardando ativação no banco"
-            description="A estrutura do mutirão ainda não foi aplicada ao Supabase. Peça à gestora para aplicar a migration indicada em docs/DEPLOYMENT.md." />
+          <EmptyState icon={AlertTriangle} title="Esta área ainda não foi ativada"
+            description="O Escritório em Dia passa a funcionar assim que a gestão do escritório fizer a ativação, uma única vez." />
         </Card>
       </div>
     );

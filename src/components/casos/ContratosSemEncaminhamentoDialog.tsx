@@ -39,7 +39,7 @@ export function ContratosSemEncaminhamentoDialog({
     const { data, error } = await db.rpc("mutirao_contratos_sem_encaminhamento", { _limite: POR_PAGINA, _deslocamento: pagina * POR_PAGINA });
     if (error) {
       setAviso(migracaoPendente(error)
-        ? "Esta lista depende da migration 20261206230000_juris_one_contratos_sem_encaminhamento.sql (docs/DEPLOYMENT.md)."
+        ? "Esta lista ainda não foi ativada. A gestão do escritório faz essa ativação uma única vez."
         : mensagemErro(error));
       setLinhas([]);
     } else {
