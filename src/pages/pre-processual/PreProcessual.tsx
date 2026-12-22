@@ -115,7 +115,7 @@ export default function PreProcessual() {
   return (
     <div>
       <PageHeader title="Central pré-processual" description="Casos contratados que ainda não foram protocolados. Nenhum caso fica sem responsável, próxima providência e data de acompanhamento.">
-        {podeCriar && <Button onClick={() => setNovo(true)}><Plus className="w-4 h-4 mr-1" /> Novo caso</Button>}
+        {podeCriar && !erroMigracao && <Button onClick={() => setNovo(true)}><Plus className="w-4 h-4 mr-1" /> Novo caso</Button>}
       </PageHeader>
 
       {erroMigracao ? (
