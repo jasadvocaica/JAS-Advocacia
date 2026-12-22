@@ -224,6 +224,21 @@ export async function exportarDocx(opcoes: ExportarDocxOpcoes): Promise<void> {
   const tamanhoFonte = opcoes.tamanhoFonte || 12;
   const espacamento = opcoes.espacamento || 1.5;
 
+  // Papel timbrado (Configurações → Escritório), carregado sob demanda.
+  const { obterMargensTimbrado } = await import("./timbrado-pdf");
+  const { cabecalhoTimbradoDocx, margensComTimbrado } = await import("./timbrado-documento");
+  const timbrado = await obterMargensTimbrado().catch(() => null);
+  const cabecalhoTimbrado = await cabecalhoTimbradoDocx(timbrado?.cfg ?? null).catch(() => null);
+  const margens = margensComTimbrado(
+    {
+      superior: opcoes.margemSuperior ?? 1440,
+      inferior: opcoes.margemInferior ?? 1440,
+      esquerda: opcoes.margemEsquerda ?? 1800,
+      direita: opcoes.margemDireita ?? 1080,
+    },
+    cabecalhoTimbrado ? timbrado : null,
+  );
+
   const doc = new Document({
     creator: "Juliana Araujo Advocacia",
     title: opcoes.titulo,
@@ -258,13 +273,16 @@ export async function exportarDocx(opcoes: ExportarDocxOpcoes): Promise<void> {
               orientation: PageOrientation.PORTRAIT,
             },
             margin: {
-              top: opcoes.margemSuperior ?? 1440,
-              bottom: opcoes.margemInferior ?? 1440,
-              left: opcoes.margemEsquerda ?? 1800,
-              right: opcoes.margemDireita ?? 1080,
+              top: margens.superior,
+              bottom: margens.inferior,
+              left: margens.esquerda,
+              right: margens.direita,
+              header: 0,
+              footer: 0,
             },
           },
         },
+        ...(cabecalhoTimbrado ? { headers: { default: cabecalhoTimbrado } } : {}),
         children: htmlParaParagrafos(
           opcoes.htmlConteudo,
           fonte,
@@ -304,34 +322,22 @@ export async function imprimirParaPDF(opcoes: {
   const fonte = opcoes.fonte || "Bookman Old Style";
   const tamanhoFonte = opcoes.tamanhoFonte || 12;
   const espacamento = opcoes.espacamento || 1.5;
-  // twips → cm (1cm = 567 twips)
-  const cm = (twips: number) => `${(twips / 567).toFixed(2)}cm`;
-
-  // Carrega timbrado dinamicamente para evitar dependência circular em testes.
+  // Papel timbrado (Configurações → Escritório), carregado sob demanda.
   const { obterMargensTimbrado } = await import("./timbrado-pdf");
-  const timbrado = await obterMargensTimbrado();
-
-  // Margens base do documento (vindas do editor).
-  let margemTopoCm = opcoes.margemSuperior ?? 1440;
-  let margemBaseCm = opcoes.margemInferior ?? 1440;
-  let cabecalhoHtml = "";
-  let rodapeHtml = "";
-
-  if (timbrado) {
-    const { cfg, topo, base } = timbrado;
-    // Garante que o conteúdo não invada cabeçalho/rodapé do timbrado.
-    const topoTwips = Math.round((topo / 2.54) * 1440);
-    const baseTwips = Math.round((base / 2.54) * 1440);
-    margemTopoCm = Math.max(margemTopoCm, topoTwips);
-    margemBaseCm = Math.max(margemBaseCm, baseTwips);
-
-    if (cfg.cabecalhoUrl) {
-      cabecalhoHtml = `<img class="timbrado-cabecalho" src="${cfg.cabecalhoUrl}" alt="" style="height:${cfg.cabecalhoAlturaMm}mm" />`;
-    }
-    if (cfg.rodapeUrl) {
-      rodapeHtml = `<img class="timbrado-rodape" src="${cfg.rodapeUrl}" alt="" style="height:${cfg.rodapeAlturaMm}mm" />`;
-    }
-  }
+  const { imagensTimbradoImpressao, margensComTimbrado, twipsParaMm, CSS_TIMBRADO_IMPRESSAO } =
+    await import("./timbrado-documento");
+  const timbrado = await obterMargensTimbrado().catch(() => null);
+  const imagensTimbrado = imagensTimbradoImpressao(timbrado?.cfg ?? null);
+  const m = margensComTimbrado(
+    {
+      superior: opcoes.margemSuperior ?? 1440,
+      inferior: opcoes.margemInferior ?? 1440,
+      esquerda: opcoes.margemEsquerda ?? 1800,
+      direita: opcoes.margemDireita ?? 1080,
+    },
+    imagensTimbrado ? timbrado : null,
+  );
+  const mm = (tw: number) => `${twipsParaMm(tw).toFixed(1)}mm`;
 
   const w = window.open("", "_blank", "width=900,height=900");
   if (!w)
@@ -342,11 +348,19 @@ export async function imprimirParaPDF(opcoes: {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
+  // A folha é impressa sem margem para o timbrado ocupar a página toda.
+  // As margens do texto se repetem em cada página pelo cabeçalho e rodapé
+  // vazios da tabela (thead/tfoot), e as laterais pelo recuo do corpo.
   w.document
     .write(`<!doctype html><html><head><meta charset="utf-8"><title>${tituloSeguro}</title>
     <style>
-      @page { size: A4; margin: ${cm(margemTopoCm)} ${cm(opcoes.margemDireita ?? 1080)} ${cm(margemBaseCm)} ${cm(opcoes.margemEsquerda ?? 1800)}; }
-      body { font-family: ${fonte}, serif; font-size: ${tamanhoFonte}pt; line-height: ${espacamento}; color: #000; margin: 0; }
+      @page { size: A4; margin: 0; }
+      html, body { margin: 0; padding: 0; }
+      body { font-family: ${fonte}, serif; font-size: ${tamanhoFonte}pt; line-height: ${espacamento}; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      table.folha { width: 100%; border-collapse: collapse; position: relative; z-index: 1; }
+      table.folha td { padding: 0 ${mm(m.direita)} 0 ${mm(m.esquerda)}; vertical-align: top; }
+      thead.margem td { height: ${mm(m.superior)}; padding: 0; }
+      tfoot.margem td { height: ${mm(m.inferior)}; padding: 0; }
       h1, h2, h3 { font-family: inherit; font-size: inherit; font-weight: bold; margin: 1em 0 0.5em; }
       mark[data-variavel] { background:#FFF3CD; color:#856404; padding:0 4px; border-radius:3px; }
       p { margin: 0 0 0.6em; text-align: justify; text-indent: 1.25cm; }
@@ -354,25 +368,25 @@ export async function imprimirParaPDF(opcoes: {
       ul, ol { padding-left: 2em; }
       blockquote { margin: 0.6em 0 0.8em 4cm; font-size: ${Math.max(tamanhoFonte - 2, 8)}pt; line-height: 1; text-align: justify; }
       blockquote p { text-indent: 0; margin: 0 0 0.4em; }
-      .timbrado-cabecalho, .timbrado-rodape {
-        position: fixed;
-        left: 0;
-        right: 0;
-        width: 100%;
-        object-fit: contain;
-        background: #fff;
-      }
-      .timbrado-cabecalho { top: 0; }
-      .timbrado-rodape { bottom: 0; }
-      @media print {
-        .timbrado-cabecalho, .timbrado-rodape { display: block; }
-      }
+      ${CSS_TIMBRADO_IMPRESSAO}
     </style>
-  </head><body>${cabecalhoHtml}${rodapeHtml}<main>${opcoes.htmlConteudo}</main></body></html>`);
+  </head><body>${imagensTimbrado}<table class="folha"><thead class="margem"><tr><td></td></tr></thead><tfoot class="margem"><tr><td></td></tr></tfoot><tbody><tr><td><main>${opcoes.htmlConteudo}</main></td></tr></tbody></table></body></html>`);
   w.document.close();
-  // Aguarda imagens do timbrado carregarem antes de chamar print.
+  // Aguarda as imagens do timbrado carregarem (até 8 s) antes de imprimir.
+  const imagens = Array.from(w.document.images);
+  const carregadas = Promise.all(
+    imagens.map((img) =>
+      img.complete
+        ? Promise.resolve()
+        : new Promise<void>((ok) => {
+            img.onload = () => ok();
+            img.onerror = () => ok();
+          }),
+    ),
+  );
+  await Promise.race([carregadas, new Promise((ok) => setTimeout(ok, 8000))]);
   setTimeout(() => {
     w.focus();
     w.print();
-  }, 600);
+  }, 200);
 }
