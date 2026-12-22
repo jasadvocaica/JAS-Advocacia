@@ -90,7 +90,7 @@ export function EditorJuridico({
 
   // Sincroniza valor externo (ex.: aplicar modelo)
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
     if (value !== editor.getHTML() && value !== conteudoInicial.current) {
       conteudoInicial.current = value;
       editor.commands.setContent(value || "<p></p>", { emitUpdate: false });
@@ -98,13 +98,13 @@ export function EditorJuridico({
   }, [value, editor]);
 
   useEffect(() => {
-    if (editor) editor.setEditable(!readOnly);
+    if (editor && !editor.isDestroyed) editor.setEditable(!readOnly);
   }, [readOnly, editor]);
 
   // Autosave: dispara a cada N ms se conteúdo mudou desde o último salvo
   const salvar = useCallback(async () => {
     if (!onAutosave || readOnly) return;
-    const atual = editor?.getHTML() ?? value;
+    const atual = editor && !editor.isDestroyed ? editor.getHTML() : value;
     if (atual === ultimoSalvoRef.current) return;
     setStatus("salvando");
     try {
@@ -128,7 +128,7 @@ export function EditorJuridico({
   useEffect(() => {
     if (!onAutosave || readOnly) return;
     const handler = () => {
-      const atual = editor?.getHTML() ?? value;
+      const atual = editor && !editor.isDestroyed ? editor.getHTML() : value;
       if (atual !== ultimoSalvoRef.current) onAutosave(atual);
     };
     window.addEventListener("beforeunload", handler);
