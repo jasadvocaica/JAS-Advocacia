@@ -23,7 +23,7 @@ export default function EditorMarketing({
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
   });
   useEffect(() => {
-    if (editor && editor.getHTML() !== value)
+    if (editor && !editor.isDestroyed && editor.getHTML() !== value)
       editor.commands.setContent(value, { emitUpdate: false });
   }, [value, editor]);
   if (!editor) return null;

@@ -60,7 +60,7 @@ export function BarraFerramentas({
       .then(({ data }) => setVarsCustomizadas(data ?? []));
   }, []);
 
-  if (!editor) return null;
+  if (!editor || editor.isDestroyed) return null;
   const chain = () => editor.chain().focus();
   const can = editor.can();
 
