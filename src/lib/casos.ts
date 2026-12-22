@@ -253,7 +253,7 @@ export function formDeCaso(c: CasoJuridico): CasoForm {
 export function mensagemErro(err: unknown): string {
   const e = err as { message?: string; code?: string } | null;
   const msg = e?.message ?? String(err ?? "");
-  if (migracaoPendente(err)) return "O módulo ainda não foi ativado no banco de dados. Avise a gestora para aplicar a atualização (docs/DEPLOYMENT.md).";
+  if (migracaoPendente(err)) return "Esta área ainda não foi ativada. A gestão do escritório faz essa ativação uma única vez.";
   if (e?.code === "42501" || /row-level security|Sem permissão|permission denied/i.test(msg)) return "Você não tem permissão para esta ação.";
   if (/casos_em_andamento_completos/.test(msg)) return "Casos em andamento precisam de responsável, próxima providência e data de acompanhamento.";
   if (/casos_suspensao_justificada/.test(msg)) return "Suspensão exige justificativa.";

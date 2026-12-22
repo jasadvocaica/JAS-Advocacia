@@ -120,8 +120,8 @@ export default function PreProcessual() {
 
       {erroMigracao ? (
         <Card className="p-6">
-          <EmptyState icon={AlertTriangle} title="Módulo aguardando ativação no banco"
-            description="A estrutura da Central Pré-processual ainda não foi aplicada ao Supabase. Peça à gestora para aplicar a migration indicada em docs/DEPLOYMENT.md." />
+          <EmptyState icon={AlertTriangle} title="Esta área ainda não foi ativada"
+            description="A Central Pré-processual passa a funcionar assim que a gestão do escritório fizer a ativação, uma única vez." />
         </Card>
       ) : (
         <>

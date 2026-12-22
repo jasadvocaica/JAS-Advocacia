@@ -39,7 +39,7 @@ export default function CasosTab({ clienteId, clienteNome }: { clienteId: string
   useEffect(() => { carregar(); }, [carregar]);
 
   if (indisponivel) {
-    return <Card className="p-6"><EmptyState icon={FolderKanban} title="Casos ainda não ativados" description="A estrutura de casos aguarda aplicação no banco (docs/DEPLOYMENT.md)." size="sm" /></Card>;
+    return <Card className="p-6"><EmptyState icon={FolderKanban} title="Casos ainda não ativados" description="Os casos aparecem aqui assim que a gestão do escritório fizer a ativação." size="sm" /></Card>;
   }
 
   return (
