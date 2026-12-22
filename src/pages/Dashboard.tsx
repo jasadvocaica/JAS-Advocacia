@@ -17,6 +17,7 @@ import { AREA_LABEL } from "@/lib/catalogo-servicos";
 import { registrarErro } from "@/lib/telemetria";
 import { textoLegivelPublicacao } from "@/lib/publicacao-texto";
 import { cn } from "@/lib/utils";
+import { MeusCasosCard } from "@/components/casos/MeusCasosCard";
 import { MapaBrasilClientes } from "@/components/dashboard/MapaBrasilClientes";
 import { UF_NOMES } from "@/components/dashboard/brasil-uf-paths";
 import {
@@ -1131,6 +1132,8 @@ function DashboardOperacional({ userId }: { userId: string }) {
           )}
         </Card>
       </div>
+
+      <MeusCasosCard userId={userId} />
 
       <Card className="p-5 shadow-none">
         <SectionTitle title="Meus processos ativos" subtitle="Últimos atualizados" link="/processos" />
