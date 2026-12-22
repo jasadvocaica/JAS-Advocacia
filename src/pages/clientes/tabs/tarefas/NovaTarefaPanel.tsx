@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { TIPO_LABELS, PRIORIDADE_LABELS, TipoItem, Prioridade } from "@/pages/controladoria/types";
 import SugerirTarefaIADialog, { SugestaoTarefa } from "@/components/tarefas/SugerirTarefaIADialog";
+import { rotuloArea } from "@/lib/catalogo-servicos";
 
 interface ProcessoOpt { id: string; label: string; }
 interface PessoaOpt { id: string; nome: string; }
@@ -91,7 +92,7 @@ export default function NovaTarefaPanel({ open, onClose, clienteId, clienteNome,
       setProcessos(
         (pRes.data ?? []).map((p: any) => ({
           id: p.id,
-          label: `${p.numero_cnj || "Processo s/ CNJ"}${p.tipo_acao ? ` — ${p.tipo_acao}` : p.area_direito ? ` — ${p.area_direito}` : ""}`,
+          label: `${p.numero_cnj || "Processo s/ CNJ"}${p.tipo_acao ? ` — ${p.tipo_acao}` : p.area_direito ? ` — ${rotuloArea(p.area_direito)}` : ""}`,
         })),
       );
       setPessoas((perRes.data ?? []) as PessoaOpt[]);

@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Briefcase, Plus, ExternalLink } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { rotuloArea } from "@/lib/catalogo-servicos";
 
 interface Processo {
   id: string;
@@ -38,7 +39,7 @@ export default function ProcessosTab({ processos, clienteId }: { processos: Proc
                 <div className="min-w-0">
                   <p className="font-mono text-sm font-medium truncate">{p.numero_cnj ?? p.tipo_acao ?? "Sem identificação"}</p>
                   <p className="text-xs text-muted-foreground">
-                    {p.area_direito ?? "—"} • {p.tipo}
+                    {p.area_direito ? rotuloArea(p.area_direito) : "—"} • {p.tipo === "administrativo" ? "Administrativo" : p.tipo === "judicial" ? "Judicial" : p.tipo}
                   </p>
                 </div>
               </div>
