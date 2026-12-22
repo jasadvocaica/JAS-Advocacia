@@ -63,6 +63,62 @@ function formatCpfOuCnpj(v: string | null | undefined): string {
   return v;
 }
 
+const ESTADO_CIVIL_LABEL: Record<string, string> = {
+  solteiro: "solteiro(a)",
+  casado: "casado(a)",
+  uniao_estavel: "em união estável",
+  divorciado: "divorciado(a)",
+  viuvo: "viúvo(a)",
+};
+
+const ESCOLARIDADE_LABEL: Record<string, string> = {
+  sem_instrucao: "sem instrução",
+  fundamental_incompleto: "ensino fundamental incompleto",
+  fundamental_completo: "ensino fundamental completo",
+  medio_incompleto: "ensino médio incompleto",
+  medio_completo: "ensino médio completo",
+  superior_incompleto: "ensino superior incompleto",
+  superior_completo: "ensino superior completo",
+  pos_graduacao: "pós-graduação",
+};
+
+/** Texto do estado civil para petição ("casado(a)"), nunca o código interno ("casado"). */
+export function estadoCivilTexto(v: string | null | undefined): string {
+  if (!v) return "";
+  return ESTADO_CIVIL_LABEL[v] ?? v.replace(/_/g, " ");
+}
+
+/**
+ * Qualificação do cliente numa linha, só com o que está preenchido:
+ * "NOME, casado(a), motorista, portador(a) do RG nº 123 SSP/MT, inscrito(a) no CPF sob o nº 000.000.000-00, residente e domiciliado(a) em …".
+ */
+interface DadosQualificacao {
+  nome?: string | null;
+  cpf_cnpj?: string | null;
+  estado_civil?: string | null;
+  profissao?: string | null;
+  rg?: string | null;
+  rg_orgao_emissor?: string | null;
+}
+
+export function qualificacaoCompleta(c: DadosQualificacao | null | undefined): string {
+  if (!c?.nome) return "";
+  const doc = (c.cpf_cnpj ?? "").replace(/\D/g, "");
+  const ehEmpresa = doc.length === 14;
+  const partes: string[] = [c.nome];
+  if (ehEmpresa) {
+    partes.push(`pessoa jurídica de direito privado, inscrita no CNPJ sob o nº ${formatCpfOuCnpj(doc)}`);
+  } else {
+    if (c.estado_civil && c.estado_civil !== "outro") partes.push(estadoCivilTexto(c.estado_civil));
+    if (c.profissao) partes.push(String(c.profissao).toLowerCase());
+    if (c.rg) partes.push(`portador(a) do RG nº ${c.rg}${c.rg_orgao_emissor ? ` ${c.rg_orgao_emissor}` : ""}`);
+    if (doc.length === 11) partes.push(`inscrito(a) no CPF sob o nº ${formatCpfOuCnpj(doc)}`);
+  }
+  const endereco = montarEndereco(c);
+  if (endereco) partes.push(`${ehEmpresa ? "com sede em" : "residente e domiciliado(a) em"} ${endereco}`);
+  return partes.join(", ");
+}
+
 export interface VariavelCtx {
   processo?: any;
   cliente?: any;
@@ -82,6 +138,11 @@ const VARIAVEIS_PADRAO: Record<string, (ctx: VariavelCtx) => string> = {
   "{{tribunal}}": (ctx) => ctx.processo?.tribunal_sigla || "",
   "{{comarca_processo}}": (ctx) => ctx.processo?.comarca || "",
   "{{data_distribuicao}}": (ctx) => formatDataBR(ctx.processo?.data_distribuicao),
+  "{{der}}": (ctx) => formatDataBR(ctx.processo?.data_der),
+  "{{dib}}": (ctx) => formatDataBR(ctx.processo?.dib),
+  "{{dcb}}": (ctx) => formatDataBR(ctx.processo?.dcb),
+  "{{tribunal_nome}}": (ctx) => ctx.processo?.tribunal_nome || "",
+  "{{instancia}}": (ctx) => ctx.processo?.instancia || "",
 
   // Cliente
   "{{nome_cliente}}": (ctx) => ctx.cliente?.nome || "",
@@ -94,17 +155,46 @@ const VARIAVEIS_PADRAO: Record<string, (ctx: VariavelCtx) => string> = {
   "{{profissao}}": (ctx) => ctx.cliente?.profissao || "",
   "{{renda}}": (ctx) => formatMoedaBR(ctx.cliente?.renda_mensal),
   "{{nascimento}}": (ctx) => formatDataBR(ctx.cliente?.nascimento),
-  "{{estado_civil}}": (ctx) => ctx.cliente?.estado_civil || "",
+  "{{estado_civil}}": (ctx) => estadoCivilTexto(ctx.cliente?.estado_civil),
+  "{{qualificacao_completa}}": (ctx) => qualificacaoCompleta(ctx.cliente),
+  "{{rg_orgao_emissor}}": (ctx) => ctx.cliente?.rg_orgao_emissor || "",
+  "{{email_cliente}}": (ctx) => ctx.cliente?.email || "",
+  "{{telefone_cliente}}": (ctx) => ctx.cliente?.whatsapp || ctx.cliente?.telefones?.[0] || "",
+  "{{cep}}": (ctx) => ctx.cliente?.cep || "",
+  "{{bairro}}": (ctx) => ctx.cliente?.bairro || "",
+  "{{nome_social}}": (ctx) => ctx.cliente?.nome_social || "",
+  "{{escolaridade}}": (ctx) => (ctx.cliente?.escolaridade ? ESCOLARIDADE_LABEL[ctx.cliente.escolaridade] ?? ctx.cliente.escolaridade : ""),
+  "{{responsavel_legal_nome}}": (ctx) => ctx.cliente?.responsavel_legal_nome || "",
+  "{{responsavel_legal_cpf}}": (ctx) => formatCpfOuCnpj(ctx.cliente?.responsavel_legal_cpf),
+  "{{responsavel_legal_parentesco}}": (ctx) => ctx.cliente?.responsavel_legal_parentesco || "",
 
   // Advogado
   "{{nome_advogado}}": (ctx) => ctx.advogado?.nome || "",
   "{{oab}}": (ctx) => ctx.advogado?.oab || "",
   "{{email_adv}}": (ctx) => ctx.advogado?.email || "",
+  "{{telefone_adv}}": (ctx) => ctx.advogado?.telefone || "",
 
   // Data
   "{{data_hoje}}": () => new Date().toLocaleDateString("pt-BR"),
   "{{data_extenso}}": () => dataExtenso(),
   "{{mes_ano}}": () => mesAno(),
+};
+
+/** Grupos para o menu de variáveis do editor. */
+export const GRUPOS_VARIAVEIS: Record<string, string[]> = {
+  Cliente: [
+    "{{qualificacao_completa}}", "{{nome_cliente}}", "{{cpf}}", "{{rg}}", "{{rg_orgao_emissor}}", "{{nit}}",
+    "{{estado_civil}}", "{{profissao}}", "{{escolaridade}}", "{{nascimento}}", "{{endereco}}", "{{bairro}}", "{{cep}}",
+    "{{cidade_cliente}}", "{{estado_cliente}}", "{{telefone_cliente}}", "{{email_cliente}}", "{{renda}}", "{{nome_social}}",
+    "{{responsavel_legal_nome}}", "{{responsavel_legal_cpf}}", "{{responsavel_legal_parentesco}}",
+  ],
+  Processo: [
+    "{{numero_cnj}}", "{{numero_cnj_limpo}}", "{{nb}}", "{{der}}", "{{dib}}", "{{dcb}}", "{{vara}}", "{{juiz}}",
+    "{{comarca_processo}}", "{{tribunal}}", "{{tribunal_nome}}", "{{instancia}}", "{{area_direito}}", "{{tipo_acao}}",
+    "{{valor_causa}}", "{{data_distribuicao}}",
+  ],
+  Advogado: ["{{nome_advogado}}", "{{oab}}", "{{email_adv}}", "{{telefone_adv}}"],
+  Data: ["{{data_hoje}}", "{{data_extenso}}", "{{mes_ano}}"],
 };
 
 export function listarVariaveisPadrao(): string[] {

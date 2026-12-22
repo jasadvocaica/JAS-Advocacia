@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Calculator, Scale, FileSearch, Receipt, Wrench, Bell, FileWarning, Sparkles, Brain, Banknote, PlugZap } from "lucide-react";
+import { Calculator, FileSearch, Wrench, Bell, FileWarning, Sparkles, Brain, Banknote, PlugZap } from "lucide-react";
 
 interface FerramentaCard {
   to?: string;
@@ -77,18 +77,6 @@ const FERRAMENTAS: FerramentaCard[] = [
     icone: PlugZap,
     disponivel: true,
     tag: "Integração",
-  },
-  {
-    titulo: "Calculadora Jurídica",
-    descricao: "Prazos processuais, juros de mora e correção monetária em um só lugar.",
-    icone: Scale,
-    disponivel: false,
-  },
-  {
-    titulo: "Tabela de Custas",
-    descricao: "Custas judiciais por tribunal e por tipo de ação.",
-    icone: Receipt,
-    disponivel: false,
   },
 ];
 

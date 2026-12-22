@@ -46,9 +46,19 @@ export const formatCNJ = (v: string) => {
 export const formatBRL = (v: number | null | undefined) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v ?? 0);
 
+/**
+ * Lê uma data do banco. Datas sem hora ("1990-05-10") são lidas como dia local;
+ * com `new Date("1990-05-10")` o navegador lê em UTC e, em Cuiabá, mostra o dia anterior.
+ */
+export const parseDataLocal = (v: string | Date): Date => {
+  if (v instanceof Date) return v;
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00`) : new Date(v);
+};
+
 export const formatDate = (v: string | Date | null | undefined) => {
   if (!v) return "—";
-  const d = typeof v === "string" ? new Date(v) : v;
+  const d = parseDataLocal(v);
+  if (isNaN(d.getTime())) return "—";
   return d.toLocaleDateString("pt-BR");
 };
 

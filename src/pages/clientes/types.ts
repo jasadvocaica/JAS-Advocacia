@@ -92,7 +92,7 @@ export const SALARIO_MINIMO_2025 = 1518;
 
 export function calcularIdade(nascimento: string | null | undefined): number | null {
   if (!nascimento) return null;
-  const n = new Date(nascimento);
+  const n = /^\d{4}-\d{2}-\d{2}$/.test(nascimento) ? new Date(`${nascimento}T00:00:00`) : new Date(nascimento);
   if (isNaN(n.getTime())) return null;
   const hoje = new Date();
   let idade = hoje.getFullYear() - n.getFullYear();

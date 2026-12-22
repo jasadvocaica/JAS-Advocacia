@@ -37,7 +37,7 @@ function htmlParaParagrafos(
   const paragrafos: Paragraph[] = [];
   const halfPoints = tamanhoFonte * 2;
 
-  const extrairRuns = (node: Element): TextRun[] => {
+  const extrairRuns = (node: Element, tamanhoBase?: number): TextRun[] => {
     const runs: TextRun[] = [];
     const walk = (
       n: Node,
@@ -109,7 +109,7 @@ function htmlParaParagrafos(
       }
       el.childNodes.forEach((c) => walk(c, novoCtx));
     };
-    node.childNodes.forEach((c) => walk(c, {}));
+    node.childNodes.forEach((c) => walk(c, tamanhoBase ? { size: tamanhoBase } : {}));
     return runs;
   };
 
@@ -149,6 +149,23 @@ function htmlParaParagrafos(
           spacing: { line: Math.round(espacamento * 240) },
         }),
       );
+    } else if (tag === "blockquote") {
+      // Citação no padrão forense: recuo de 4 cm, fonte menor, espaço simples.
+      const blocos = Array.from(el.children).filter((c) =>
+        ["p", "div"].includes(c.tagName.toLowerCase()),
+      );
+      (blocos.length ? blocos : [el]).forEach((b) => {
+        const runs = extrairRuns(b, Math.max(halfPoints - 4, 16));
+        if (!runs.length) return;
+        paragrafos.push(
+          new Paragraph({
+            children: runs,
+            alignment: AlignmentType.JUSTIFIED,
+            indent: { left: 2268 },
+            spacing: { line: 240, after: 120 },
+          }),
+        );
+      });
     } else if (tag === "h1" || tag === "h2" || tag === "h3") {
       const level =
         tag === "h1"
@@ -335,6 +352,8 @@ export async function imprimirParaPDF(opcoes: {
       p { margin: 0 0 0.6em; text-align: justify; text-indent: 1.25cm; }
       p[style*="text-align: center"], p[style*="text-align: right"] { text-indent: 0; }
       ul, ol { padding-left: 2em; }
+      blockquote { margin: 0.6em 0 0.8em 4cm; font-size: ${Math.max(tamanhoFonte - 2, 8)}pt; line-height: 1; text-align: justify; }
+      blockquote p { text-indent: 0; margin: 0 0 0.4em; }
       .timbrado-cabecalho, .timbrado-rodape {
         position: fixed;
         left: 0;

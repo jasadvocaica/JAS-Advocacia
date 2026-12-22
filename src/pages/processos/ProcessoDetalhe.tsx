@@ -27,6 +27,7 @@ import {
 import ChecklistDiligenciasTab from "./ChecklistDiligenciasTab";
 import ClienteVeTab from "./ClienteVeTab";
 import HonorariosProcessoTab from "./HonorariosProcessoTab";
+import { PecasVinculadas } from "@/pages/documentos/PecasVinculadas";
 import { linkBuscaPastaDrive } from "@/lib/pasta-drive";
 import { LinhaDoTempoProcesso } from "./LinhaDoTempoProcesso";
 import { formatBRL, formatCNJ, formatDate, formatDateTime } from "@/lib/format";
@@ -977,7 +978,8 @@ export default function ProcessoDetalhe() {
             </TabsContent>
 
             {/* Documentos */}
-            <TabsContent value="documentos" className="mt-4">
+            <TabsContent value="documentos" className="mt-4 space-y-4">
+              {proc.cliente_id && <PecasVinculadas clienteId={proc.cliente_id} processoId={proc.id} />}
               <Card>
                 <EmptyState
                   icon={Folder}
