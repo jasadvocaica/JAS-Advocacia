@@ -94,32 +94,19 @@ export function useConfiguracoes(secao: string) {
     carregar();
   }, [carregar]);
 
-  /** Atualiza uma única chave. */
-  const salvarChave = useCallback(
-    async (chave: string, valor: unknown) => {
-      // Defesa em profundidade: bloqueia salvamento client-side se não for gestor.
-      if (!isGestor) {
-        toast.error("Apenas gestores podem alterar configurações do sistema");
-        return false;
-      }
-
+  /**
+   * Grava uma chave no banco, sem recarregar a seção.
+   * Devolve null quando deu certo, ou a mensagem de erro.
+   */
+  const gravarChave = useCallback(
+    async (chave: string, valor: unknown, userId: string | null): Promise<string | null> => {
       const item = meta[chave];
-      if (!item) {
-        toast.error(`Configuração ${secao}.${chave} não encontrada`);
-        return false;
-      }
-      if (item.editavel_por === "sistema") {
-        toast.error("Esta configuração não pode ser editada");
-        return false;
-      }
+      if (!item) return `Configuração ${secao}.${chave} não encontrada`;
+      if (item.editavel_por === "sistema") return "Esta configuração não pode ser editada";
 
-      setSalvando(true);
-      const isJson = item.tipo === "json";
-      const { data: auth } = await supabase.auth.getUser();
       const update: Record<string, unknown> = {};
-      if (auth.user) update.atualizado_por = auth.user.id;
-
-      if (isJson) {
+      if (userId) update.atualizado_por = userId;
+      if (item.tipo === "json") {
         update.valor_json = valor as never;
         update.valor = null;
       } else {
@@ -133,19 +120,40 @@ export function useConfiguracoes(secao: string) {
         .update(update as any)
         .eq("secao", secao)
         .eq("chave", chave);
+      return error ? error.message : null;
+    },
+    [meta, secao],
+  );
 
+  /** Atualiza uma única chave. */
+  const salvarChave = useCallback(
+    async (chave: string, valor: unknown) => {
+      // Defesa em profundidade: bloqueia salvamento client-side se não for gestor.
+      if (!isGestor) {
+        toast.error("Apenas gestores podem alterar configurações do sistema");
+        return false;
+      }
+
+      setSalvando(true);
+      const { data: auth } = await supabase.auth.getUser();
+      const erroMsg = await gravarChave(chave, valor, auth.user?.id ?? null);
       setSalvando(false);
-      if (error) {
-        toast.error(`Erro ao salvar: ${error.message}`);
+      if (erroMsg) {
+        toast.error(`Erro ao salvar: ${erroMsg}`);
         return false;
       }
       await carregar();
       return true;
     },
-    [meta, secao, carregar, isGestor],
+    [gravarChave, carregar, isGestor],
   );
 
-  /** Atualiza várias chaves de uma vez. Continua mesmo se algum item falhar. */
+  /**
+   * Atualiza várias chaves de uma vez. Grava só o que mudou, todas juntas,
+   * e recarrega a seção uma única vez no fim (antes recarregava a cada chave,
+   * o que deixava o botão em "Salvando…" por muito tempo e podia perder
+   * as últimas chaves se a pessoa saísse da tela).
+   */
   const salvar = useCallback(
     async (updates: Record<string, unknown>) => {
       if (!isGestor) {
@@ -153,20 +161,32 @@ export function useConfiguracoes(secao: string) {
         return false;
       }
 
-      setSalvando(true);
-      let okCount = 0;
-      let errCount = 0;
-      for (const [chave, valor] of Object.entries(updates)) {
-        const ok = await salvarChave(chave, valor);
-        if (ok) okCount++;
-        else errCount++;
+      const alteradas = Object.entries(updates).filter(([chave, valor]) => {
+        const item = meta[chave];
+        // Chave desconhecida segue adiante para avisar o erro, como antes.
+        if (!item || item.tipo === "json") return true;
+        return String(config[chave] ?? "") !== String(valor ?? "");
+      });
+      if (alteradas.length === 0) {
+        toast.success("Nada para salvar: tudo já está atualizado");
+        return true;
       }
+
+      setSalvando(true);
+      const { data: auth } = await supabase.auth.getUser();
+      const userId = auth.user?.id ?? null;
+      const erros = (
+        await Promise.all(alteradas.map(([chave, valor]) => gravarChave(chave, valor, userId)))
+      ).filter((e): e is string => e !== null);
       setSalvando(false);
-      if (errCount === 0) toast.success(`${okCount} configurações salvas`);
-      else toast.warning(`${okCount} salvas, ${errCount} com erro`);
-      return errCount === 0;
+      await carregar();
+
+      const okCount = alteradas.length - erros.length;
+      if (erros.length === 0) toast.success(`${okCount} configurações salvas`);
+      else toast.warning(`${okCount} salvas, ${erros.length} com erro: ${erros[0]}`);
+      return erros.length === 0;
     },
-    [salvarChave, isGestor],
+    [gravarChave, carregar, isGestor, meta, config],
   );
 
   return {
