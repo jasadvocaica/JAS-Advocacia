@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { AlertTriangle, ShieldCheck, RefreshCw, Bell, Lock, KeyRound } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { ErrosTelas } from "./ErrosTelas";
 
 interface Resumo {
   logins_falha_24h: number;
@@ -215,6 +216,8 @@ export default function MonitoramentoSeguranca() {
           </CardContent>
         </Card>
       </div>
+
+      <ErrosTelas />
     </div>
   );
 }

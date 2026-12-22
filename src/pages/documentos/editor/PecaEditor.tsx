@@ -100,7 +100,7 @@ export function PecaEditor({
 
   // Atualiza quando o conteúdo externo muda (ex.: aplicar modelo, restaurar versão)
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
     const atual = editor.getHTML();
     if (value !== atual) {
       try {
@@ -117,7 +117,7 @@ export function PecaEditor({
   }, [value, editor]);
 
   useEffect(() => {
-    if (editor) editor.setEditable(!readOnly);
+    if (editor && !editor.isDestroyed) editor.setEditable(!readOnly);
   }, [readOnly, editor]);
 
   // Margens efetivas calculadas pelo helper compartilhado — garante que

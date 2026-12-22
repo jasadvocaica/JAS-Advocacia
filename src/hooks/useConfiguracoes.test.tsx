@@ -16,6 +16,7 @@ vi.mock("sonner", () => ({
   },
 }));
 
+let mockRows: Record<string, unknown>[] = [];
 const mockSelect = vi.fn();
 const mockUpdate = vi.fn();
 
@@ -26,7 +27,7 @@ vi.mock("@/integrations/supabase/client", () => {
       mockSelect(...args);
       return {
         eq: () => ({
-          order: () => Promise.resolve({ data: [], error: null }),
+          order: () => Promise.resolve({ data: mockRows, error: null }),
         }),
       };
     },
@@ -153,5 +154,69 @@ describe("useConfiguracoes — proteção por papel (gestor)", () => {
 
     expect(mockSelect).toHaveBeenCalled();
     expect(result.current.erro).toBeNull();
+  });
+});
+
+describe("useConfiguracoes — salvar em lote", () => {
+  beforeEach(() => {
+    mockSelect.mockClear();
+    mockUpdate.mockClear();
+    mockToastSuccess.mockClear();
+    mockToastWarning.mockClear();
+    mockAuthState = { isGestor: true, loading: false, user: { id: "gestor-1" } };
+    const linha = (chave: string, valor: string, tipo = "texto") => ({
+      chave,
+      valor,
+      valor_json: null,
+      tipo,
+      descricao: null,
+      editavel_por: "gestor",
+      publica: false,
+    });
+    mockRows = [
+      linha("nome", "Escritório"),
+      linha("timbrado_ativo", "false", "booleano"),
+      linha("timbrado_margem", "40", "numero"),
+    ];
+  });
+
+  it("grava só as chaves que mudaram e recarrega uma vez só", async () => {
+    const { result } = renderHook(() => useConfiguracoes("escritorio"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    mockSelect.mockClear();
+
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.salvar({ nome: "Escritório", timbrado_ativo: "true", timbrado_margem: "55" });
+    });
+
+    expect(ok).toBe(true);
+    expect(mockUpdate).toHaveBeenCalledTimes(2);
+    expect(mockSelect).toHaveBeenCalledTimes(1);
+    expect(mockToastSuccess).toHaveBeenCalledWith("2 configurações salvas");
+  });
+
+  it("não grava nada quando nada mudou", async () => {
+    const { result } = renderHook(() => useConfiguracoes("escritorio"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.salvar({ nome: "Escritório", timbrado_ativo: "false", timbrado_margem: "40" });
+    });
+
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("avisa quando a chave não existe", async () => {
+    const { result } = renderHook(() => useConfiguracoes("escritorio"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.salvar({ inexistente: "x" });
+    });
+
+    expect(ok).toBe(false);
+    expect(mockToastWarning).toHaveBeenCalled();
   });
 });

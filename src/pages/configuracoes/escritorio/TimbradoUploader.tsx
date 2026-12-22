@@ -60,19 +60,21 @@ export function TimbradoUploader({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <FileImage className="w-5 h-5 text-gold" />
-          Papel timbrado dos PDFs
+          Papel timbrado
         </CardTitle>
         <CardDescription>
-          Aplica um papel timbrado em todos os PDFs gerados pela plataforma:
-          peças jurídicas, notificações extrajudiciais e propostas de honorários.
+          Aplica o papel timbrado do escritório nas peças baixadas em Word e em PDF,
+          nas notificações extrajudiciais e nas propostas de honorários. O jeito mais
+          simples: no Word, salve a folha timbrada em branco como PDF e envie na aba
+          “PDF do Word (página inteira)”.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-4">
           <div className="space-y-0.5">
-            <Label className="text-sm font-medium">Aplicar timbrado nos PDFs</Label>
+            <Label className="text-sm font-medium">Aplicar timbrado nos documentos</Label>
             <p className="text-xs text-muted-foreground">
-              Quando desativado, os PDFs saem sem timbrado personalizado.
+              Quando desativado, as peças, notificações e propostas saem sem timbrado.
             </p>
           </div>
           <Switch
