@@ -46,7 +46,9 @@ export function ClientePicker({ value, onChange, placeholder, disabled }: Props)
         .select("id, nome, cpf_cnpj")
         .order("nome", { ascending: true })
         .limit(30);
-      if (query.trim()) q = q.or(`nome.ilike.%${query}%,cpf_cnpj.ilike.%${query}%`);
+      // Tira do texto os caracteres que o filtro do banco usa como sintaxe.
+      const termo = query.replace(/[,()%*\\]/g, " ").trim();
+      if (termo) q = q.or(`nome.ilike.%${termo}%,cpf_cnpj.ilike.%${termo}%`);
       const { data } = await q;
       if (!cancel) setItems((data ?? []) as ClienteLite[]);
     })();

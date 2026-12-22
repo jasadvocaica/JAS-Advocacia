@@ -85,7 +85,7 @@ export default function DocumentosConfig() {
             ))}
           </div>
           <p className="text-xs text-muted-foreground mt-3">
-            Edição completa de categorias virá em uma próxima iteração — hoje são gerenciadas pelo banco.
+            Para incluir uma categoria nova, peça ao suporte do sistema.
           </p>
         </CardContent>
       </Card>

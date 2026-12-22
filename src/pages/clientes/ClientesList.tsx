@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import AtivacaoPortalLoteDialog from "./AtivacaoPortalLoteDialog";
 import CadastrosPendentesDialog from "./CadastrosPendentesDialog";
-import { formatCpfCnpj, formatPhone } from "@/lib/format";
+import { formatCpfCnpj, formatPhone, parseDataLocal } from "@/lib/format";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { faltasNoCadastro } from "@/lib/cadastro-incompleto";
@@ -71,7 +71,7 @@ const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "
 // Dias até o próximo aniversário (0 = hoje, vai até 365)
 const diasAteAniversario = (nascimento: string | null): number => {
   if (!nascimento) return 9999;
-  const n = new Date(nascimento);
+  const n = parseDataLocal(nascimento);
   if (isNaN(n.getTime())) return 9999;
   const hoje = new Date();
   const proximo = new Date(hoje.getFullYear(), n.getMonth(), n.getDate());
@@ -97,6 +97,23 @@ export default function ClientesList() {
   const [loading, setLoading] = useState(true);
   const [loadingResumo, setLoadingResumo] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  // O que está ligado ao cliente antes de excluir: peças e documentos são apagados junto.
+  const [vinculos, setVinculos] = useState<{ processos: number; pecas: number; documentos: number } | null>(null);
+  useEffect(() => {
+    setVinculos(null);
+    if (!deleteId) return;
+    let ativo = true;
+    (async () => {
+      const contar = async (tabela: "processos" | "doc_pecas" | "documentos") => {
+        const { count } = await supabase.from(tabela).select("id", { count: "exact", head: true }).eq("cliente_id", deleteId);
+        return count ?? 0;
+      };
+      const [processos, pecas, documentos] = await Promise.all([contar("processos"), contar("doc_pecas"), contar("documentos")]);
+      if (ativo) setVinculos({ processos, pecas, documentos });
+    })();
+    return () => { ativo = false; };
+  }, [deleteId]);
+  const temVinculos = !!vinculos && vinculos.processos + vinculos.pecas + vinculos.documentos > 0;
   const [sortKey, setSortKey] = useState<SortKey>("nome");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [pageSize, setPageSize] = useState<number>(20);
@@ -532,7 +549,7 @@ export default function ClientesList() {
               ) : paginated.map((c, idx) => {
                 const status = c.status ?? (c.ativo ? "ativo" : "inativo");
                 const statusLabel = STATUS_OPTS.find((s) => s.v === status)?.l ?? status;
-                const aniversariaHoje = c.nascimento && new Date(c.nascimento).toISOString().slice(5, 10) === new Date().toISOString().slice(5, 10);
+                const aniversariaHoje = !!c.nascimento && diasAteAniversario(c.nascimento) === 0;
                 const fone = c.whatsapp || c.telefones?.[0];
                 const wpp = whatsappLink(fone);
                 const numProcs = contagemProcessos[c.id] ?? 0;
@@ -746,12 +763,22 @@ export default function ClientesList() {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir cliente?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta ação não pode ser desfeita. Se o cliente possuir processos vinculados, a exclusão falhará.
+              {!vinculos
+                ? "Conferindo o que está ligado a este cliente…"
+                : temVinculos
+                  ? `Este cliente tem ${vinculos.processos} processo(s), ${vinculos.pecas} peça(s) e ${vinculos.documentos} documento(s). Excluir apagaria as peças e os documentos junto. Para tirá-lo da lista sem perder nada, abra a ficha e use Inativar.`
+                  : "Este cliente não tem processos, peças nem documentos. A exclusão não pode ser desfeita."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground">Excluir</AlertDialogAction>
+            <AlertDialogAction
+              onClick={handleDelete}
+              disabled={!vinculos || temVinculos}
+              className="bg-destructive text-destructive-foreground"
+            >
+              Excluir
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

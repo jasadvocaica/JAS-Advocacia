@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { FileText, Plus, Search, Eye, Edit, Copy, Trash2 } from "lucide-react";
+import { FileText, Plus, Search, Eye, Copy, Trash2, FileSignature } from "lucide-react";
 import { AREAS_LABEL, CATEGORIAS_LABEL, DocAreaDireito, DocCategoria, DocModelo } from "./types";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -160,6 +160,13 @@ export default function ModelosList() {
                 Usado {m.uso_count} {m.uso_count === 1 ? "vez" : "vezes"}
               </div>
               <div className="flex gap-1 pt-2 border-t">
+                {podeCriar && (
+                  <Button asChild variant="default" size="sm" className="flex-1">
+                    <Link to={`/documentos/pecas/novo?modelo_id=${m.id}&categoria=${m.categoria}`}>
+                      <FileSignature className="w-3.5 h-3.5 mr-1" /> Usar
+                    </Link>
+                  </Button>
+                )}
                 <Button asChild variant="ghost" size="sm" className="flex-1">
                   <Link to={`/documentos/modelos/${m.id}`}>
                     <Eye className="w-3.5 h-3.5 mr-1" /> Abrir

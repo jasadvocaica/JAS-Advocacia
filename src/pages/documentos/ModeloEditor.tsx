@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,12 +13,16 @@ import { PecaEditor } from "./editor/PecaEditor";
 import { AREAS_LABEL, CATEGORIAS_LABEL, DocModelo, DocCategoria, DocAreaDireito } from "./types";
 import { extrairVariaveis } from "@/lib/documentos-variaveis";
 import { toast } from "@/hooks/use-toast";
-import { Save, ArrowLeft } from "lucide-react";
+import { Save, ArrowLeft, FileSignature } from "lucide-react";
 
 export default function ModeloEditor() {
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
   const editando = !!id && id !== "novo";
+  const { hasPermission } = useAuth();
+  const podeSalvar = hasPermission("documentos", editando ? "editar" : "criar");
+  const podeUsar = hasPermission("documentos", "criar");
+  const readOnly = !podeSalvar;
 
   const [carregando, setCarregando] = useState(editando);
   const [salvando, setSalvando] = useState(false);
@@ -53,6 +58,7 @@ export default function ModeloEditor() {
   }, [editando, id, navigate]);
 
   const salvar = async () => {
+    if (!podeSalvar) return;
     if (!titulo.trim()) {
       toast({ title: "Título é obrigatório", variant: "destructive" });
       return;
@@ -91,27 +97,39 @@ export default function ModeloEditor() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={editando ? "Editar modelo" : "Novo modelo"}>
+      <PageHeader
+        title={editando ? (readOnly ? "Modelo" : "Editar modelo") : "Novo modelo"}
+        description={readOnly ? "Você pode ler e usar este modelo, mas não alterá-lo." : undefined}
+      >
         <Button variant="outline" onClick={() => navigate("/documentos/modelos")}>
           <ArrowLeft className="w-4 h-4 mr-2" /> Voltar
         </Button>
-        <Button onClick={salvar} disabled={salvando}>
-          <Save className="w-4 h-4 mr-2" /> {salvando ? "Salvando..." : "Salvar"}
-        </Button>
+        {editando && podeUsar && (
+          <Button asChild variant="outline">
+            <Link to={`/documentos/pecas/novo?modelo_id=${id}&categoria=${categoria}`}>
+              <FileSignature className="w-4 h-4 mr-2" /> Usar este modelo
+            </Link>
+          </Button>
+        )}
+        {podeSalvar && (
+          <Button onClick={salvar} disabled={salvando}>
+            <Save className="w-4 h-4 mr-2" /> {salvando ? "Salvando..." : "Salvar"}
+          </Button>
+        )}
       </PageHeader>
 
       <Card className="p-5 grid gap-4 grid-cols-1 md:grid-cols-2">
         <div className="md:col-span-2">
           <Label>Título *</Label>
-          <Input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Petição inicial — aposentadoria especial" />
+          <Input disabled={readOnly} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Petição inicial — aposentadoria especial" />
         </div>
         <div className="md:col-span-2">
           <Label>Descrição</Label>
-          <Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} rows={2} />
+          <Textarea disabled={readOnly} value={descricao} onChange={(e) => setDescricao(e.target.value)} rows={2} />
         </div>
         <div>
           <Label>Categoria</Label>
-          <Select value={categoria} onValueChange={(v) => setCategoria(v as DocCategoria)}>
+          <Select value={categoria} onValueChange={(v) => setCategoria(v as DocCategoria)} disabled={readOnly}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               {Object.entries(CATEGORIAS_LABEL).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
@@ -120,12 +138,43 @@ export default function ModeloEditor() {
         </div>
         <div>
           <Label>Área do direito</Label>
-          <Select value={areaDireito} onValueChange={(v) => setAreaDireito(v as DocAreaDireito)}>
+          <Select value={areaDireito} onValueChange={(v) => setAreaDireito(v as DocAreaDireito)} disabled={readOnly}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               {Object.entries(AREAS_LABEL).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
             </SelectContent>
           </Select>
+        </div>
+        <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t pt-3">
+          <div>
+            <Label>Fonte</Label>
+            <Select value={fonte} onValueChange={setFonte} disabled={readOnly}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {["Bookman Old Style", "Times New Roman", "Arial", "Calibri", "Georgia"].map((f) => (
+                  <SelectItem key={f} value={f}>{f}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Tamanho</Label>
+            <Select value={String(tamanhoFonte)} onValueChange={(v) => setTamanhoFonte(Number(v))} disabled={readOnly}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {[10, 11, 12, 13, 14, 16].map((n) => <SelectItem key={n} value={String(n)}>{n} pt</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Espaçamento</Label>
+            <Select value={String(espacamento)} onValueChange={(v) => setEspacamento(Number(v))} disabled={readOnly}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {[1, 1.5, 2].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </Card>
 
@@ -136,6 +185,7 @@ export default function ModeloEditor() {
         tamanhoFonte={tamanhoFonte}
         espacamento={espacamento}
         placeholder="Digite o conteúdo do modelo. Use {{variaveis}} para campos dinâmicos."
+        readOnly={readOnly}
       />
     </div>
   );

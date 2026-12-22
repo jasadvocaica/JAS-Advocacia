@@ -15,7 +15,7 @@ import {
   Link2, Link2Off, Superscript as SuperscriptIcon, Subscript as SubscriptIcon,
   Palette, Highlighter, Type,
 } from "lucide-react";
-import { listarVariaveisPadrao } from "@/lib/documentos-variaveis";
+import { GRUPOS_VARIAVEIS } from "@/lib/documentos-variaveis";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -83,21 +83,7 @@ export function BarraFerramentas({
     editor.chain().focus().setFontSize(`${tam}pt`).run();
   };
 
-  const variaveisPadrao = listarVariaveisPadrao();
-  const variaveisAgrupadas = {
-    Processo: variaveisPadrao.filter((v) =>
-      ["numero_cnj", "nb", "vara", "juiz", "area_direito", "tipo_acao", "valor_causa", "tribunal", "comarca_processo", "data_distribuicao"].some((k) => v.includes(k))
-    ),
-    Cliente: variaveisPadrao.filter((v) =>
-      ["nome_cliente", "cpf", "rg", "nit", "endereco", "cidade_cliente", "estado_cliente", "profissao", "renda", "nascimento", "estado_civil"].some((k) => v.includes(k))
-    ),
-    Advogado: variaveisPadrao.filter((v) =>
-      ["nome_advogado", "oab", "email_adv"].some((k) => v.includes(k))
-    ),
-    Data: variaveisPadrao.filter((v) =>
-      ["data_hoje", "data_extenso", "mes_ano"].some((k) => v.includes(k))
-    ),
-  };
+  const variaveisAgrupadas = GRUPOS_VARIAVEIS;
 
   return (
     <div className="flex flex-wrap items-center gap-1 border rounded-md bg-card p-2 sticky top-0 z-10">
