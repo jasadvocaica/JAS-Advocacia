@@ -177,9 +177,12 @@ export default function PublicacoesPje() {
 
   // ---- Mutations ----
   const sincronizar = useMutation({
-    mutationFn: async (monitoramento_id?: string) => {
+    mutationFn: async (alvo?: { id: string; tipo?: string }) => {
+      // Sincronizar uma OAB pelo botão da linha recupera os últimos 90 dias,
+      // para trazer publicações que a busca antiga deixou passar.
+      const dias = alvo?.tipo === "oab" ? 90 : 14;
       const { data, error } = await supabase.functions.invoke("pje-comunica-sync", {
-        body: { modo: "manual", monitoramento_id, dias: 14 },
+        body: { modo: "manual", monitoramento_id: alvo?.id, dias },
       });
       if (error) throw error;
       return data as {
@@ -443,7 +446,7 @@ export default function PublicacoesPje() {
                     <MonitoramentoRowComp
                       key={m.id}
                       mon={m}
-                      onSync={() => sincronizar.mutate(m.id)}
+                      onSync={() => sincronizar.mutate({ id: m.id, tipo: m.tipo })}
                       syncing={sincronizar.isPending}
                     />
                   ))

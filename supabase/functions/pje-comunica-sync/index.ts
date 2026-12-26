@@ -15,6 +15,8 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+import { variantesNumeroOab } from "../_shared/oab-variantes.ts";
+
 const PJE_BASE = "https://comunicaapi.pje.jus.br/api/v1/comunicacao";
 const ITENS_POR_PAGINA = 100;
 const MAX_PAGINAS = 30;
@@ -179,120 +181,130 @@ async function sincronizarMonitoramento(
     termoEfetivo = cli.nome as string;
   }
 
-  const paramsBusca = paramsParaMonitoramento(m, termoEfetivo, dataInicio, dataFim);
-  if (!paramsBusca) {
+  const paramsBase = paramsParaMonitoramento(m, termoEfetivo, dataInicio, dataFim);
+  if (!paramsBase) {
     r.mensagem = "Parâmetros de busca inválidos";
     return r;
   }
+  // OAB: uma consulta para cada grafia do número (ver _shared/oab-variantes).
+  const buscas: Record<string, string>[] = m.tipo === "oab"
+    ? variantesNumeroOab(m.valor).map((numeroOab) => ({ ...paramsBase, numeroOab }))
+    : [paramsBase];
+  const vistos = new Set<string>();
 
-  for (let pagina = 1; pagina <= MAX_PAGINAS; pagina++) {
-    const resp = await consultarPagina(paramsBusca, pagina);
-    const items = resp.items ?? [];
-    if (items.length === 0) break;
-    r.consultadas += items.length;
+  for (const paramsBusca of buscas) {
+    for (let pagina = 1; pagina <= MAX_PAGINAS; pagina++) {
+      const resp = await consultarPagina(paramsBusca, pagina);
+      const items = resp.items ?? [];
+      if (items.length === 0) break;
 
-    for (const item of items) {
-      try {
+      for (const item of items) {
         const hash_dedup = hashItem(item);
-        const cnjMascara = item.numero_processo ?? item.numeroprocessocommascara ?? null;
-        const cnjLimpo = limparCnj(cnjMascara);
-        const dataDisp = parseDataISO(item.data_disponibilizacao ?? item.datadisponibilizacao);
+        // A mesma publicação pode voltar em mais de uma grafia.
+        if (vistos.has(hash_dedup)) continue;
+        vistos.add(hash_dedup);
+        r.consultadas += 1;
+        try {
+          const cnjMascara = item.numero_processo ?? item.numeroprocessocommascara ?? null;
+          const cnjLimpo = limparCnj(cnjMascara);
+          const dataDisp = parseDataISO(item.data_disponibilizacao ?? item.datadisponibilizacao);
 
-        // Tenta achar processo existente
-        let processoId: string | null = null;
-        let processoResponsavelId: string | null = null;
-        if (cnjLimpo) {
-          const { data: proc } = await supabase
-            .from("processos")
-            .select("id, responsavel_id, cliente_id")
-            .eq("numero_cnj_limpo", cnjLimpo)
-            .maybeSingle();
-          processoId = (proc?.id as string) ?? null;
-          processoResponsavelId = (proc?.responsavel_id as string) ?? null;
-        }
-
-        if (dryRun) continue;
-
-        const { data: inserted, error: insErr } = await supabase
-          .from("pje_publicacoes")
-          .insert({
-            pje_id: item.id != null ? String(item.id) : null,
-            hash_dedup,
-            monitoramento_id: m.id,
-            // mantém oab_monitorada_id para histórico/legado, quando aplicável
-            oab_monitorada_id: m.oab_legacy_id,
-            numero_processo: cnjMascara,
-            numero_processo_limpo: cnjLimpo || null,
-            sigla_tribunal: item.siglaTribunal ?? null,
-            nome_orgao: item.nomeOrgao ?? null,
-            tipo_comunicacao: item.tipoComunicacao ?? null,
-            meio: item.meio ?? null,
-            texto_publicacao: item.texto ?? null,
-            data_disponibilizacao: dataDisp,
-            destinatarios: item.destinatarios ?? [],
-            destinatario_advogados: item.destinatarioadvogados ?? [],
-            link_certidao: item.link ?? null,
-            hash_pje: item.hash ?? null,
-            payload_bruto: item as unknown as Record<string, unknown>,
-          })
-          .select("id")
-          .single();
-
-        if (insErr) {
-          if ((insErr as { code?: string }).code === "23505") {
-            r.duplicadas += 1;
-            continue;
+          // Tenta achar processo existente
+          let processoId: string | null = null;
+          let processoResponsavelId: string | null = null;
+          if (cnjLimpo) {
+            const { data: proc } = await supabase
+              .from("processos")
+              .select("id, responsavel_id, cliente_id")
+              .eq("numero_cnj_limpo", cnjLimpo)
+              .maybeSingle();
+            processoId = (proc?.id as string) ?? null;
+            processoResponsavelId = (proc?.responsavel_id as string) ?? null;
           }
-          throw insErr;
-        }
 
-        r.novas += 1;
+          if (dryRun) continue;
 
-        // A publicação persiste como trabalho pendente. A criação de andamento,
-        // tarefa e responsáveis ocorre atomicamente no executor de triagem.
-        if (processoId && inserted?.id) {
-          const { error: updErr } = await supabase.from("pje_publicacoes")
-            .update({ processo_id: processoId }).eq("id", inserted.id);
-          if (updErr) throw updErr;
-          r.vinculadas += 1;
-        }
+          const { data: inserted, error: insErr } = await supabase
+            .from("pje_publicacoes")
+            .insert({
+              pje_id: item.id != null ? String(item.id) : null,
+              hash_dedup,
+              monitoramento_id: m.id,
+              // mantém oab_monitorada_id para histórico/legado, quando aplicável
+              oab_monitorada_id: m.oab_legacy_id,
+              numero_processo: cnjMascara,
+              numero_processo_limpo: cnjLimpo || null,
+              sigla_tribunal: item.siglaTribunal ?? null,
+              nome_orgao: item.nomeOrgao ?? null,
+              tipo_comunicacao: item.tipoComunicacao ?? null,
+              meio: item.meio ?? null,
+              texto_publicacao: item.texto ?? null,
+              data_disponibilizacao: dataDisp,
+              destinatarios: item.destinatarios ?? [],
+              destinatario_advogados: item.destinatarioadvogados ?? [],
+              link_certidao: item.link ?? null,
+              hash_pje: item.hash ?? null,
+              payload_bruto: item as unknown as Record<string, unknown>,
+            })
+            .select("id")
+            .single();
 
-        if (inserted?.id) {
-          const { data: gestores } = await supabase
-            .from("user_roles")
-            .select("user_id, profiles!inner(ativo)")
-            .eq("role", "gestor")
-            .eq("profiles.ativo", true);
-          const destinatarios = new Set<string>();
-          if (processoResponsavelId) destinatarios.add(processoResponsavelId);
-          for (const gestor of gestores ?? []) {
-            if (typeof gestor.user_id === "string") destinatarios.add(gestor.user_id);
+          if (insErr) {
+            if ((insErr as { code?: string }).code === "23505") {
+              r.duplicadas += 1;
+              continue;
+            }
+            throw insErr;
           }
-          if (destinatarios.size > 0) {
-            await supabase.from("notificacoes").insert(
-              Array.from(destinatarios).map((user_id) => ({
-                user_id,
-                tipo: "djen_nova_publicacao",
-                titulo: item.tipoComunicacao ?? "Nova publicação no DJEN",
-                descricao: cnjMascara
-                  ? `${cnjMascara} · ${item.nomeOrgao ?? item.siglaTribunal ?? "DJEN"}`
-                  : item.nomeOrgao ?? item.siglaTribunal ?? "DJEN",
-                link: processoId
-                  ? `/processos/${processoId}`
-                  : "/ferramentas/publicacoes-pje",
-              })),
-            );
+
+          r.novas += 1;
+
+          // A publicação persiste como trabalho pendente. A criação de andamento,
+          // tarefa e responsáveis ocorre atomicamente no executor de triagem.
+          if (processoId && inserted?.id) {
+            const { error: updErr } = await supabase.from("pje_publicacoes")
+              .update({ processo_id: processoId }).eq("id", inserted.id);
+            if (updErr) throw updErr;
+            r.vinculadas += 1;
           }
+
+          if (inserted?.id) {
+            const { data: gestores } = await supabase
+              .from("user_roles")
+              .select("user_id, profiles!inner(ativo)")
+              .eq("role", "gestor")
+              .eq("profiles.ativo", true);
+            const destinatarios = new Set<string>();
+            if (processoResponsavelId) destinatarios.add(processoResponsavelId);
+            for (const gestor of gestores ?? []) {
+              if (typeof gestor.user_id === "string") destinatarios.add(gestor.user_id);
+            }
+            if (destinatarios.size > 0) {
+              await supabase.from("notificacoes").insert(
+                Array.from(destinatarios).map((user_id) => ({
+                  user_id,
+                  tipo: "djen_nova_publicacao",
+                  titulo: item.tipoComunicacao ?? "Nova publicação no DJEN",
+                  descricao: cnjMascara
+                    ? `${cnjMascara} · ${item.nomeOrgao ?? item.siglaTribunal ?? "DJEN"}`
+                    : item.nomeOrgao ?? item.siglaTribunal ?? "DJEN",
+                  link: processoId
+                    ? `/processos/${processoId}`
+                    : "/ferramentas/publicacoes-pje",
+                })),
+              );
+            }
+          }
+        } catch (e) {
+          console.error("Erro ao processar item PJe:", e);
+          r.erros += 1;
         }
-      } catch (e) {
-        console.error("Erro ao processar item PJe:", e);
-        r.erros += 1;
       }
-    }
 
-    if (items.length < ITENS_POR_PAGINA) break;
-    // CNJ: API geralmente retorna tudo numa página só
-    if (m.tipo === "cnj") break;
+      if (items.length < ITENS_POR_PAGINA) break;
+      // CNJ: API geralmente retorna tudo numa página só
+      if (m.tipo === "cnj") break;
+    }
   }
 
   return r;
