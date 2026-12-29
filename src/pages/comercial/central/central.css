@@ -130,7 +130,7 @@ position:relative;color:var(--tx);font:400 15px/1.42 Figtree,"DM Sans",system-ui
   .ca-paineis.tem-conversa{grid-template-columns:276px minmax(0,1fr) 272px}
   .ca-paineis .ca-conversa,.ca-paineis .ca-ficha{display:flex}.ca .ca-paineis .ca-verficha,.ca .ca-paineis .ca-ficha>.ca-voltar{display:none}
 }
-@container (min-width:920px) and (max-width:1039px){.ca .ca-paineis .ca-ib.ca-largo{display:none}.ca-ficha-corpo{padding-inline:18px}.ca-lista .ca-cab{padding-inline:14px}.ca .ca-item{padding-inline:14px}}
+@container (min-width:920px) and (max-width:1039px){.ca .ca-paineis .ca-ib.ca-largo,.ca-lista .ca-tag span{display:none}.ca-ficha-corpo{padding-inline:18px}.ca-lista .ca-cab{padding-inline:14px}.ca .ca-item{padding-inline:14px}}
 @container (min-width:1040px){
   .ca-paineis.tem-conversa{grid-template-columns:minmax(300px,352px) minmax(0,1fr) minmax(290px,312px)}
   .ca-paineis .ca-conversa,.ca-paineis .ca-ficha{display:flex}
