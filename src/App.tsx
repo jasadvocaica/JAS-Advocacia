@@ -37,7 +37,7 @@ const ComercialCRM = lazy(() => import("@/pages/comercial/ComercialCRM"));
 const ComercialAutomacoes = lazy(() => import("@/pages/comercial/ComercialAutomacoes"));
 const ComercialCampanhas = lazy(() => import("@/pages/comercial/ComercialCampanhas"));
 const ComercialConexoes = lazy(() => import("@/pages/comercial/ComercialConexoes"));
-const CentralAtendimento = lazy(() => import("./pages/comercial/central/CentralAtendimento"));
+const CentralAtendimento = lazy(() => import("./pages/comercial/central/CentralComLigacao"));
 const Marketing = lazy(() => import("@/pages/marketing/Marketing"));
 const DemandasComerciais = lazy(() => import("@/pages/marketing/DemandasComerciais"));
 const CatalogoJuridico = lazy(() => import("@/pages/marketing/CatalogoJuridico"));

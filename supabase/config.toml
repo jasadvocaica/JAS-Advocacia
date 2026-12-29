@@ -192,6 +192,10 @@ verify_jwt = false
 [functions.comercial-zapsign]
 verify_jwt = false
 
+# Agente de atendimento: só gestora, conferida no handler. Não envia mensagem a ninguém.
+[functions.agente-atendimento]
+verify_jwt = true
+
 # Homologação Clara: JWT verificado por getUser; teste fixo exige segredo cron no handler.
 [functions.clara-comando]
 verify_jwt = false

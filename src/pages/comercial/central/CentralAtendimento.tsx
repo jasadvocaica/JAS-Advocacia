@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChartNoAxesColumn, MessagesSquare, Search, Settings, SlidersHorizontal, SquareKanban, Sun, X } from "lucide-react";
+import { Bot, ChartNoAxesColumn, MessagesSquare, Search, Settings, SlidersHorizontal, SquareKanban, Sun, X } from "lucide-react";
 import { agrupar, eu, filtrar, horaCurta, moeda, nomeSetor, podeVer, SEM_FILTRO, setorAtual, situacao, teseDa, ultimaDeGente, type Filtros } from "@/lib/central/central";
 import { LEADS_DE_TESTE } from "@/lib/central/dados-ficticios";
 import type { Conversa, EstadoCentral } from "@/lib/central/tipos";
@@ -11,6 +11,9 @@ import { PainelFicha } from "./PainelFicha";
 import { Ajustes } from "./Ajustes";
 import { Hoje } from "./Hoje";
 import { Resultados } from "./Resultados";
+import { Agentes } from "./agente/Agentes";
+import type { LigacaoAgente } from "./agente/ligacao";
+import type { PrepararAgentes } from "./agente/useAgentes";
 import monograma from "./monograma.png";
 import "./central.css";
 
@@ -28,10 +31,10 @@ function useCelular() {
   return sim;
 }
 
-type Aba = "hoje" | "conversas" | "funil" | "resultados" | "ajustes";
-const ABAS = [["hoje", "Hoje", Sun], ["conversas", "Conversas", MessagesSquare], ["funil", "Funil", SquareKanban], ["resultados", "Resultados", ChartNoAxesColumn], ["ajustes", "Ajustes", Settings]] as const;
+type Aba = "hoje" | "conversas" | "funil" | "resultados" | "agentes" | "ajustes";
+const ABAS = [["hoje", "Hoje", Sun], ["conversas", "Conversas", MessagesSquare], ["funil", "Funil", SquareKanban], ["resultados", "Resultados", ChartNoAxesColumn], ["agentes", "Agentes", Bot], ["ajustes", "Ajustes", Settings]] as const;
 
-export default function CentralAtendimento({ preparar }: { preparar?: (e: EstadoCentral) => EstadoCentral }) {
+export default function CentralAtendimento({ preparar, prepararAgentes, ligacao }: { preparar?: (e: EstadoCentral) => EstadoCentral; prepararAgentes?: PrepararAgentes; ligacao?: LigacaoAgente }) {
   const { estado, agora, agir, recomecar } = useCentral(preparar);
   const [aba, setAba] = useState<Aba>("hoje");
   const [abertaId, setAbertaId] = useState<string | null>(null);
@@ -78,6 +81,8 @@ export default function CentralAtendimento({ preparar }: { preparar?: (e: Estado
           )}
           {aba === "funil" && <Funil estado={estado} agora={agora} agir={agir} abrir={abrir} teste={teste} />}
           {aba === "resultados" && <Resultados estado={estado} agora={agora} teste={teste} />}
+          {aba === "agentes" && <div className="ca-tela"><Cabecalho titulo="Agentes">{teste}</Cabecalho>
+            {eu(estado).gestora ? <Agentes estado={estado} agir={agir} ligacao={ligacao} preparar={prepararAgentes} /> : <div className="ca-vazio"><Bot size={40} strokeWidth={1.4} aria-hidden="true" /><p>Só a gestora configura as agentes.</p></div>}</div>}
           {aba === "ajustes" && <div className="ca-tela"><Cabecalho titulo="Ajustes">{teste}</Cabecalho>
             {eu(estado).gestora ? <Ajustes estado={estado} agir={agir} /> : <div className="ca-vazio"><Settings size={40} strokeWidth={1.4} aria-hidden="true" /><p>Só a gestora muda os ajustes.</p></div>}</div>}
         </div>
