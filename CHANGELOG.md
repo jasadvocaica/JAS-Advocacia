@@ -2,6 +2,24 @@
 
 Formato: data — branch — resumo. Itens mais recentes no topo.
 
+## 2026-12-29 — `claude/melhorias-2027` — Melhorias do Plano 2027
+### Prazos, audiências e perícias
+- Contagem nova em `src/lib/prazos-forenses.ts`: recesso de 20/12 a 20/1, feriados por tribunal (TJMT, TRF1, TRT23), suspensão
+  do TST em 21 e 22/01/2027, disponibilização no Diário, dias corridos do INSS. Na dúvida, a data sugerida é a mais cedo e a tela avisa.
+- Prazo já lançado não é recalculado ao abrir. A Controladoria mostra os que merecem revisão, sem alterar nada.
+- Tela **Audiências e perícias** (`/audiencias`), com horário no formulário, o que falta em cada evento e lembrete para copiar.
+- Feriados locais em Configurações > Controladoria (tabela `feriados`, que já existia).
+### Planilhas
+- Sai a biblioteca `xlsx` (falhas GHSA-4r6h-8v6p-xvw6 e GHSA-5pgg-2g8v-p4x9, sem correção no npm). Leitura e escrita agora em
+  `src/lib/planilha.ts`, com limite de tamanho. A importação envia CSV ao servidor. O formato antigo `.xls` pede para salvar como `.xlsx`.
+### Dia a dia
+- **Pedidos no INSS** (`/inss`): por situação, com os parados há 30 ou 90 dias; exigência e negativa viram prazo de 30 dias corridos.
+- **Mensagens do portal** (`/mensagens-portal`): a equipe lê e responde o que o cliente escreve, com número no menu.
+- Busca geral acha peças pelo título e pelo nome do cliente. Criar prazo a partir de Intimações usava uma origem que o banco recusa: corrigido.
+- **Quanto rende cada tese** (`/financeiro/teses`), caminhos sugeridos por tese em Fluxos e estrutura de modelos em Peças. Só valem depois de salvos.
+- Ícone na tela do celular (`manifest.webmanifest`), **Arrumar o menu** e dois painéis à vista para a gestora. Nenhuma tela foi apagada.
+- Nada nesta leva depende de migration.
+
 ## 2026-12-29 — `claude/agente-ia` — Agentes de atendimento (modo de teste)
 ### Adicionado
 - Parte **Agentes** na central: uma agente por setor e um roteiro por tese (perguntas, sinais de alerta, honorários e

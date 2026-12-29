@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import { instalarInterceptorFetch, instalarHandlersGlobais } from "./lib/telemetria";
+import { guardarConviteDeInstalacao } from "./components/InstalarNoCelular";
 
 // Aplica o tema (claro/escuro) o quanto antes para evitar flash de tela branca.
 try {
@@ -14,6 +15,7 @@ try {
 // para capturar falhas inclusive durante o bootstrap da aplicação.
 instalarInterceptorFetch();
 instalarHandlersGlobais();
+guardarConviteDeInstalacao();
 
 // =============================================================================
 // Patch defensivo para extensões de tradução (Google Translate, etc.)

@@ -88,12 +88,13 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
     }
 
     setCarregando(true);
+    // Resposta atrasada de uma busca antiga não pode aparecer por cima da nova.
+    let cancelado = false;
     const timer = setTimeout(async () => {
       const podeClientes = hasPermission("clientes", "visualizar");
       const podeProcessos = hasPermission("processos", "visualizar");
       const podeControladoria = hasPermission("controladoria", "visualizar");
-      // O módulo de peças fica fora da navegação comum nesta etapa.
-      const podeDocumentos = false;
+      const podeDocumentos = hasPermission("documentos", "visualizar");
 
       const podeCasos = podeClientes || podeProcessos || podeControladoria;
       const ilike = `%${q}%`;
@@ -129,7 +130,7 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
         podeDocumentos
           ? supabase
               .from("doc_pecas")
-              .select("id, titulo, categoria, cliente_id")
+              .select("id, titulo, categoria, clientes:cliente_id(nome)")
               .ilike("titulo", ilike)
               .limit(6)
           : Promise.resolve({ data: [] as any[] }),
@@ -143,6 +144,16 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
       ]);
 
       const [resClientes, resProcessos, resTarefas, resDocs, resCasos] = promessas;
+
+      // O nome do cliente também acha as peças dele, mesmo quando o título não traz o nome.
+      const idsClientes = ((resClientes.data ?? []) as { id: string }[]).map((c) => c.id);
+      const resDocsCliente = podeDocumentos && idsClientes.length
+        ? await supabase.from("doc_pecas").select("id, titulo, categoria, clientes:cliente_id(nome)")
+            .in("cliente_id", idsClientes).order("atualizado_em", { ascending: false }).limit(6)
+        : { data: [] };
+      if (cancelado) return;
+      const pecas = new Map<string, any>();
+      for (const d of [...(resDocs.data ?? []), ...(resDocsCliente.data ?? [])] as any[]) pecas.set(d.id, d);
 
       setResultados({
         clientes: (resClientes.data ?? []).map((c: any) => ({
@@ -164,10 +175,10 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
           subtitulo: t.tipo,
           rota: `/controladoria?item=${t.id}`,
         })),
-        documentos: (resDocs.data ?? []).map((d: any) => ({
+        documentos: [...pecas.values()].slice(0, 8).map((d: any) => ({
           id: d.id,
           titulo: d.titulo,
-          subtitulo: d.categoria,
+          subtitulo: [d.clientes?.nome, String(d.categoria ?? "").replace(/_/g, " ")].filter(Boolean).join(" · "),
           rota: `/documentos/pecas/${d.id}`,
         })),
         // Sem a migration aplicada a consulta falha e simplesmente não há resultados.
@@ -181,7 +192,7 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
       setCarregando(false);
     }, 250);
 
-    return () => clearTimeout(timer);
+    return () => { cancelado = true; clearTimeout(timer); };
   }, [termo, hasPermission]);
 
   const irPara = useCallback(
@@ -216,7 +227,7 @@ export function GlobalSearch({ label = "Buscar..." }: { label?: string } = {}) {
 
       <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false}>
         <CommandInput
-          placeholder="Buscar clientes, processos, tarefas, documentos..."
+          placeholder="Buscar clientes, processos, tarefas e peças"
           value={termo}
           onValueChange={setTermo}
         />

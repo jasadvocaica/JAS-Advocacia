@@ -451,6 +451,7 @@ export default function ProcessoDetalhe() {
         onOpenChange={setOpenFluxo}
         processoId={proc.id}
         clienteId={proc.cliente_id}
+        tipoAcao={proc.tipo_acao}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] xl:grid-cols-[280px_1fr] gap-4">

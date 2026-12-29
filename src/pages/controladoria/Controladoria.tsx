@@ -35,6 +35,7 @@ import { TipoBadge } from "./TipoBadge";
 import { KanbanBoard } from "./KanbanBoard";
 import { EventosSemanaCard } from "./EventosSemanaCard";
 import { PendenciasProducaoCard } from "./PendenciasProducaoCard";
+import { PrazosParaRevisarCard } from "./PrazosParaRevisarCard";
 
 type FiltroTipo = "todos" | TipoItem;
 type FiltroPrioridade = "todas" | Prioridade;
@@ -117,7 +118,7 @@ export default function Controladoria() {
     setLoading(true);
     const { data, error } = await supabase
       .from("controladoria_itens")
-      .select("*, cliente:clientes(id, nome), processo:processos(id, numero_cnj, tipo_acao), responsavel:profiles!responsavel_id(id, nome, email), google_evento:controladoria_google_eventos(google_event_id, ultimo_sync, ultimo_erro)")
+      .select("*, cliente:clientes(id, nome), processo:processos(id, numero_cnj, tipo_acao, comarca), responsavel:profiles!responsavel_id(id, nome, email), google_evento:controladoria_google_eventos(google_event_id, ultimo_sync, ultimo_erro)")
       .order("data_vencimento", { ascending: true });
     setLoading(false);
     if (error) {
@@ -332,7 +333,8 @@ export default function Controladoria() {
       </div>
 
       {/* Eventos desta semana */}
-      <div className="mb-6">
+      <div className="mb-6 space-y-4">
+        <PrazosParaRevisarCard itens={itens} onSelecionar={selecionarItem} />
         <EventosSemanaCard itens={filtrados} onSelecionar={selecionarItem} />
       </div>
 

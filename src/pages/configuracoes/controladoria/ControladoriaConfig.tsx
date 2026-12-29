@@ -8,6 +8,8 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Clock, Bell, CalendarDays, Save } from "lucide-react";
 import { useConfiguracoes } from "@/hooks/useConfiguracoes";
+import { dataCurta, feriadosNacionais } from "@/lib/prazos-forenses";
+import { FeriadosLocais } from "./FeriadosLocais";
 
 interface HorarioTrabalho {
   hora_inicio: string;
@@ -21,7 +23,6 @@ interface AlertaPrazo {
   cor: string;
   destinatario: string;
 }
-interface FeriadoFixo { dia: number; mes: number; nome: string }
 
 const DIAS = [
   { id: "seg", label: "Seg" },
@@ -55,7 +56,8 @@ export default function ControladoriaConfig() {
     if (config.alertas_prazo) setAlertas(config.alertas_prazo as Record<string, AlertaPrazo>);
   }, [loading, config]);
 
-  const feriados = (config.feriados_nacionais_fixos as FeriadoFixo[] | undefined) ?? [];
+  const ano = new Date().getFullYear();
+  const feriados = [ano, ano + 1].flatMap(feriadosNacionais);
 
   function toggleDia(id: string) {
     setHorario((h) => {
@@ -204,23 +206,25 @@ export default function ControladoriaConfig() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CalendarDays className="w-5 h-5 text-gold" />
-            Feriados nacionais fixos
+            Feriados nacionais
           </CardTitle>
-          <CardDescription>Aplicados automaticamente no cálculo de prazos.</CardDescription>
+          <CardDescription>Já entram na contagem de prazos, junto com o recesso de 20/12 a 20/01 e os feriados do TJMT, da Justiça Federal e do TRT23.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-2">
             {feriados.map((f) => (
-              <Badge key={`${f.dia}-${f.mes}`} variant="secondary">
-                {String(f.dia).padStart(2, "0")}/{String(f.mes).padStart(2, "0")} · {f.nome}
+              <Badge key={f.data} variant="secondary">
+                {dataCurta(f.data)} · {f.motivo}
               </Badge>
             ))}
           </div>
           <p className="text-xs text-muted-foreground mt-3">
-            Feriados móveis (Carnaval, Páscoa, Corpus Christi) são calculados automaticamente.
+            Carnaval e Corpus Christi dependem de cada tribunal. Quando não há confirmação, o sistema conta como dia normal e avisa.
           </p>
         </CardContent>
       </Card>
+
+      <FeriadosLocais />
     </div>
   );
 }

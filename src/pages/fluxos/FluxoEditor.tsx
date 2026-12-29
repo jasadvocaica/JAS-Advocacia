@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import {
   PRAZO_TIPO_OPTIONS, EtapaTemplate,
 } from "./types";
 import { toast } from "sonner";
+import { caminhoPorId } from "@/lib/caminhos-por-tese";
 
 interface EtapaForm extends Omit<EtapaTemplate, "id" | "template_id"> {
   id?: string;
@@ -45,15 +46,27 @@ export default function FluxoEditor() {
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
 
+  const [busca] = useSearchParams();
+  // Caminho sugerido por tese: abre preenchido, e só existe depois que a gestora salvar.
+  const caminho = isNew ? caminhoPorId(busca.get("caminho")) : null;
+
   const [meta, setMeta] = useState({
-    nome: "",
-    descricao: "",
+    nome: caminho?.nome ?? "",
+    descricao: caminho?.descricao ?? "",
     gatilho: "manual",
-    area: "previdenciario",
+    area: (caminho?.area ?? "previdenciario") as string,
     ativo: true,
   });
 
-  const [etapas, setEtapas] = useState<EtapaForm[]>([]);
+  const [etapas, setEtapas] = useState<EtapaForm[]>(() => (caminho?.etapas ?? []).map((e, i) => ({
+    ...emptyEtapa(i + 1),
+    titulo: e.titulo,
+    descricao: e.descricao ?? "",
+    prazo_dias: e.dias,
+    prazo_tipo: e.corridos ? "corridos" : "uteis",
+    responsavel_padrao: e.responsavel ?? "advogado_caso",
+    checklist_itens: e.itens ?? [],
+  })));
 
   useEffect(() => {
     if (isNew) return;
@@ -168,6 +181,12 @@ export default function FluxoEditor() {
           Salvar
         </Button>
       </PageHeader>
+
+      {caminho && (
+        <p className="mb-4 rounded-md border border-border p-3 text-sm">
+          Esta é uma sugestão. Mude o que quiser e toque em Salvar para a equipe poder usar.
+        </p>
+      )}
 
       <Card className="p-6 mb-6">
         <h2 className="font-semibold mb-4">Informações gerais</h2>

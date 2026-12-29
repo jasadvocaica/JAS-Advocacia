@@ -9,6 +9,11 @@ import { useFormDraft } from "@/hooks/useFormDraft";
 import { comRetry } from "@/lib/supabase-retry";
 import { enviarEmailSilencioso } from "@/lib/email";
 import { limitarAntecedenciaInterna, prazoInternoNaoUltrapassaJudicial } from "@/lib/prazos-controladoria";
+import {
+  calcularPrazo, foroDoProcesso, voltarDiasUteis, type FeriadoCadastrado, type Foro, type MarcoInicial, type ResultadoPrazo,
+} from "@/lib/prazos-forenses";
+import { horaDoEvento, juntarDataHora } from "@/lib/eventos-juridicos";
+import { RegrasPrazo } from "./RegrasPrazo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -46,6 +51,8 @@ interface Props {
     tipo?: TipoItem;
     prioridade?: Prioridade;
     dataIntimacao?: string;
+    /** O que a data acima representa. Sem isso, é publicação ou ciência. */
+    marcoInicial?: MarcoInicial;
     origem?: string;
   };
 }
@@ -61,7 +68,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
 
   const [saving, setSaving] = useState(false);
   const [clientes, setClientes] = useState<SimpleOption[]>([]);
-  const [processos, setProcessos] = useState<{ id: string; label: string; cliente_id: string | null }[]>([]);
+  const [processos, setProcessos] = useState<{ id: string; label: string; cliente_id: string | null; numero_cnj: string | null; comarca: string | null }[]>([]);
   const [tiposPrazo, setTiposPrazo] = useState<TipoPrazoOption[]>([]);
   const [fluxos, setFluxos] = useState<{ id: string; nome: string; _count: number }[]>([]);
   const [fluxoId, setFluxoId] = useState<string>("");
@@ -77,9 +84,18 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
   const [tipoPrazoId, setTipoPrazoId] = useState<string>("");
   const [dataIntimacao, setDataIntimacao] = useState<Date | undefined>();
   const [dataVencimento, setDataVencimento] = useState<Date | undefined>();
+  /** Horário do evento (audiência, perícia...). Vazio quando ainda não se sabe. */
+  const [horaEvento, setHoraEvento] = useState("");
   const [dataPrazoJudicial, setDataPrazoJudicial] = useState<Date | undefined>();
   const [antecedenciaInternaDias, setAntecedenciaInternaDias] = useState(2);
   const [prazoConferido, setPrazoConferido] = useState(false);
+  const [feriados, setFeriados] = useState<FeriadoCadastrado[]>([]);
+  const [foroEscolhido, setForoEscolhido] = useState<Foro | null>(null);
+  const [marco, setMarco] = useState<MarcoInicial>("ciencia");
+  const [correNoRecesso, setCorreNoRecesso] = useState(false);
+  // Prazo já lançado nunca é recalculado ao abrir: só depois que a pessoa muda algo da contagem.
+  const [recalcular, setRecalcular] = useState(false);
+  const [recalcularInterno, setRecalcularInterno] = useState(false);
   const [vara, setVara] = useState("");
   const [juiz, setJuiz] = useState("");
   const [local, setLocal] = useState("");
@@ -99,17 +115,21 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
     if (!open) return;
     setFluxoId("");
     (async () => {
-      const [c, p, t, f] = await Promise.all([
+      const [c, p, t, f, fer] = await Promise.all([
         supabase.from("clientes").select("id, nome").eq("ativo", true).order("nome"),
-        supabase.from("processos").select("id, numero_cnj, tipo_acao, cliente_id").order("criado_em", { ascending: false }),
+        supabase.from("processos").select("id, numero_cnj, tipo_acao, cliente_id, comarca").order("criado_em", { ascending: false }),
         supabase.from("tipos_prazo").select("id, nome, dias, dias_uteis").eq("ativo", true).order("nome"),
         (supabase as any).from("fluxos_templates").select("id, nome").eq("ativo", true).order("nome"),
+        supabase.from("feriados").select("data, descricao, tipo, uf, cidade"),
       ]);
+      setFeriados((fer.data ?? []) as FeriadoCadastrado[]);
       setClientes((c.data ?? []).map((x: any) => ({ id: x.id, label: x.nome })));
       setProcessos(
         (p.data ?? []).map((x: any) => ({
           id: x.id,
           cliente_id: x.cliente_id,
+          numero_cnj: x.numero_cnj ?? null,
+          comarca: x.comarca ?? null,
           label: (x.numero_cnj ? formatCNJ(x.numero_cnj) : "") || x.tipo_acao || `Processo ${x.id.slice(0, 8)}`,
         })),
       );
@@ -132,6 +152,11 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
   // Preenche em edição / reseta em novo
   useEffect(() => {
     if (!open) return;
+    setForoEscolhido(null);
+    setCorreNoRecesso(false);
+    setMarco(item ? "ciencia" : (prefill?.marcoInicial ?? "ciencia"));
+    setRecalcular(!item);
+    setRecalcularInterno(!item);
     if (item) {
       setTitulo(item.titulo);
       setDescricao(item.descricao ?? "");
@@ -143,6 +168,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
       setTipoPrazoId(item.tipo_prazo_id ?? "");
       setDataIntimacao(item.data_intimacao ? new Date(item.data_intimacao + "T00:00:00") : undefined);
       setDataVencimento(item.data_vencimento ? new Date(item.data_vencimento) : undefined);
+      setHoraEvento(horaDoEvento(item.data_vencimento) ?? "");
       setDataPrazoJudicial(
         (item as any).data_prazo_judicial
           ? new Date((item as any).data_prazo_judicial + "T00:00:00")
@@ -180,6 +206,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
       setTipoPrazoId("");
       setDataIntimacao(prefill?.dataIntimacao ? new Date(prefill.dataIntimacao + "T00:00:00") : undefined);
       setDataVencimento(undefined);
+      setHoraEvento("");
       setDataPrazoJudicial(undefined);
       setAntecedenciaInternaDias(2);
       setPrazoConferido(false);
@@ -205,41 +232,43 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tipo, open, isEdit, isEvento]);
 
+  const processoAtual = processos.find((p) => p.id === processoId);
+  const tipoPrazoAtual = tiposPrazo.find((t) => t.id === tipoPrazoId);
+  const foroSugerido: Foro = /inss|administrativ/i.test(tipoPrazoAtual?.nome ?? "")
+    ? "inss"
+    : foroDoProcesso(processoAtual?.numero_cnj) ?? "outro";
+  const foro = foroEscolhido ?? foroSugerido;
+
   // Sugere o prazo judicial. A contagem continua sujeita a conferência humana.
+  const contagem = useMemo<ResultadoPrazo | null>(() => {
+    if (!isAuto || !dataIntimacao || !tipoPrazoAtual) return null;
+    try {
+      return calcularPrazo({
+        data: format(dataIntimacao, "yyyy-MM-dd"),
+        dias: tipoPrazoAtual.dias,
+        diasUteis: tipoPrazoAtual.dias_uteis,
+        foro, marco, correNoRecesso, feriados,
+        comarca: processoAtual?.comarca,
+      });
+    } catch {
+      return null;
+    }
+  }, [isAuto, dataIntimacao, tipoPrazoAtual, foro, marco, correNoRecesso, feriados, processoAtual?.comarca]);
+
   useEffect(() => {
-    if (!isAuto || !dataIntimacao || !tipoPrazoId) return;
-    const tp = tiposPrazo.find((t) => t.id === tipoPrazoId);
-    if (!tp) return;
-    let ativo = true;
-    (async () => {
-      if (tp.dias_uteis) {
-        const { data, error } = await supabase.rpc("adicionar_dias_uteis", {
-          _data_inicio: format(dataIntimacao, "yyyy-MM-dd"),
-          _dias: tp.dias,
-        });
-        if (ativo && !error && data) setDataPrazoJudicial(new Date(data + "T00:00:00"));
-      } else {
-        const d = new Date(dataIntimacao);
-        d.setDate(d.getDate() + tp.dias);
-        if (ativo) setDataPrazoJudicial(d);
-      }
-    })();
-    return () => { ativo = false; };
-  }, [dataIntimacao, tipoPrazoId, isAuto, tiposPrazo]);
+    if (!recalcular || !contagem) return;
+    setDataPrazoJudicial(new Date(contagem.dataFinal + "T00:00:00"));
+    setRecalcularInterno(true);
+    // Data nova pede conferência nova.
+    setPrazoConferido(false);
+  }, [recalcular, contagem?.dataFinal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A meta interna nasce antes do prazo judicial e alimenta os alertas operacionais existentes.
   useEffect(() => {
-    if (!isAuto || !dataPrazoJudicial) return;
-    let ativo = true;
-    (async () => {
-      const { data, error } = await (supabase as any).rpc("subtrair_dias_uteis", {
-        _data_fim: format(dataPrazoJudicial, "yyyy-MM-dd"),
-        _dias: antecedenciaInternaDias,
-      });
-      if (ativo && !error && data) setDataVencimento(new Date(data + "T00:00:00"));
-    })();
-    return () => { ativo = false; };
-  }, [isAuto, dataPrazoJudicial, antecedenciaInternaDias]);
+    if (!recalcularInterno || !isAuto || !dataPrazoJudicial) return;
+    const interna = voltarDiasUteis(format(dataPrazoJudicial, "yyyy-MM-dd"), antecedenciaInternaDias, feriados);
+    setDataVencimento(new Date(interna + "T00:00:00"));
+  }, [recalcularInterno, isAuto, dataPrazoJudicial, antecedenciaInternaDias, feriados]);
 
   const processosFiltrados = useMemo(
     () => (clienteId ? processos.filter((p) => p.cliente_id === clienteId) : processos),
@@ -253,14 +282,21 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
     clienteId, processoId, tipoPrazoId,
     dataIntimacao: dataIntimacao?.toISOString() ?? null,
     dataVencimento: dataVencimento?.toISOString() ?? null,
+    horaEvento,
     dataPrazoJudicial: dataPrazoJudicial?.toISOString() ?? null,
-    antecedenciaInternaDias, prazoConferido,
+    antecedenciaInternaDias, prazoConferido, foroEscolhido, marco, correNoRecesso,
     vara, juiz, local, linkVirtual, visivelParceiro,
   };
   const { clear: clearDraft } = useFormDraft(draftKey, draftValues, {
     enabled: open,
     hasContent: (v) => Boolean(v.titulo || v.descricao || v.vara || v.juiz),
     onRestore: (d) => {
+      // O rascunho volta com as datas que a pessoa deixou, sem recalcular por cima.
+      setRecalcular(false);
+      setRecalcularInterno(false);
+      setForoEscolhido(d.foroEscolhido ?? null);
+      setMarco(d.marco ?? "ciencia");
+      setCorreNoRecesso(Boolean(d.correNoRecesso));
       setTitulo(d.titulo ?? "");
       setDescricao(d.descricao ?? "");
       if (d.tipo) setTipo(d.tipo);
@@ -271,6 +307,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
       setTipoPrazoId(d.tipoPrazoId ?? "");
       setDataIntimacao(d.dataIntimacao ? new Date(d.dataIntimacao) : undefined);
       setDataVencimento(d.dataVencimento ? new Date(d.dataVencimento) : undefined);
+      setHoraEvento(d.horaEvento ?? "");
       setDataPrazoJudicial(d.dataPrazoJudicial ? new Date(d.dataPrazoJudicial) : undefined);
       setAntecedenciaInternaDias(d.antecedenciaInternaDias ?? 2);
       setPrazoConferido(Boolean(d.prazoConferido));
@@ -306,7 +343,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
       responsavel_id: responsavelId || null,
       tipo_prazo_id: isAuto ? (tipoPrazoId || null) : null,
       data_intimacao: isAuto && dataIntimacao ? format(dataIntimacao, "yyyy-MM-dd") : null,
-      data_vencimento: dataVencimento.toISOString(),
+      data_vencimento: (isEvento ? juntarDataHora(dataVencimento, horaEvento) : dataVencimento).toISOString(),
       data_prazo_judicial: isAuto && dataPrazoJudicial ? format(dataPrazoJudicial, "yyyy-MM-dd") : null,
       data_prazo_interno: isAuto ? format(dataVencimento, "yyyy-MM-dd") : null,
       antecedencia_interna_dias: isAuto ? antecedenciaInternaDias : 2,
@@ -480,7 +517,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
 
         <div className="grid gap-5 py-2">
           {/* Fluxo como modelo (apenas em criação) */}
-          {!isEdit && prefill?.origem !== "djen" && fluxos.length > 0 && (
+          {!isEdit && prefill?.origem !== "pje_publicacao" && fluxos.length > 0 && (
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-primary" />
@@ -646,7 +683,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-4">
               <div className="flex items-center gap-2">
                 <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30">
-                  Cálculo automático em dias úteis
+                  Sugestão de prazo
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
@@ -655,7 +692,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label>Tipo de prazo</Label>
-                  <Select value={tipoPrazoId} onValueChange={setTipoPrazoId}>
+                  <Select value={tipoPrazoId} onValueChange={(v) => { setTipoPrazoId(v); setRecalcular(true); }}>
                     <SelectTrigger>
                       <SelectValue placeholder={tiposPrazo.length ? "Selecione" : "Nenhum cadastrado"} />
                     </SelectTrigger>
@@ -678,11 +715,22 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar mode="single" selected={dataIntimacao} onSelect={setDataIntimacao} autoFocus className={cn("p-3 pointer-events-auto")} />
+                      <Calendar mode="single" selected={dataIntimacao} onSelect={(d) => { setDataIntimacao(d); setRecalcular(true); }} autoFocus className={cn("p-3 pointer-events-auto")} />
                     </PopoverContent>
                   </Popover>
                 </div>
               </div>
+              <RegrasPrazo
+                foro={foro}
+                onForo={(f) => { setForoEscolhido(f); setRecalcular(true); }}
+                marco={marco}
+                onMarco={(m) => { setMarco(m); setRecalcular(true); }}
+                correNoRecesso={correNoRecesso}
+                onCorreNoRecesso={(v) => { setCorreNoRecesso(v); setRecalcular(true); }}
+                diasUteis={tipoPrazoAtual?.dias_uteis ?? true}
+                contagem={contagem}
+                dataEscolhida={dataPrazoJudicial ? format(dataPrazoJudicial, "yyyy-MM-dd") : null}
+              />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label>Prazo judicial (data-limite) *</Label>
@@ -694,7 +742,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar mode="single" selected={dataPrazoJudicial} onSelect={setDataPrazoJudicial} autoFocus className={cn("p-3 pointer-events-auto")} />
+                      <Calendar mode="single" selected={dataPrazoJudicial} onSelect={(d) => { setDataPrazoJudicial(d); setPrazoConferido(false); setRecalcular(false); setRecalcularInterno(true); }} autoFocus className={cn("p-3 pointer-events-auto")} />
                     </PopoverContent>
                   </Popover>
                 </div>
@@ -705,7 +753,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
                     min={0}
                     max={30}
                     value={antecedenciaInternaDias}
-                    onChange={(e) => setAntecedenciaInternaDias(limitarAntecedenciaInterna(Number(e.target.value)))}
+                    onChange={(e) => { setAntecedenciaInternaDias(limitarAntecedenciaInterna(Number(e.target.value))); setRecalcularInterno(true); }}
                   />
                 </div>
               </div>
@@ -714,7 +762,8 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
 
           {/* Vencimento operacional */}
           <div className="space-y-1.5">
-            <Label>{isAuto ? "Prazo interno da equipe *" : "Data de vencimento *"}</Label>
+            <Label>{isAuto ? "Prazo interno da equipe *" : isEvento ? "Data e horário *" : "Data de vencimento *"}</Label>
+            <div className="flex flex-wrap items-center gap-2">
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" className={cn("w-full sm:w-[280px] justify-start font-normal", !dataVencimento && "text-muted-foreground")}>
@@ -726,6 +775,13 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
                 <Calendar mode="single" selected={dataVencimento} onSelect={setDataVencimento} autoFocus className={cn("p-3 pointer-events-auto")} />
               </PopoverContent>
             </Popover>
+            {isEvento && (
+              <Input type="time" aria-label="Horário" className="w-[130px]" value={horaEvento} onChange={(e) => setHoraEvento(e.target.value)} />
+            )}
+            </div>
+            {isEvento && !horaEvento && (
+              <p className="text-xs text-muted-foreground">Sem horário, a lista de audiências mostra "horário a confirmar".</p>
+            )}
           </div>
 
           {isAuto && (

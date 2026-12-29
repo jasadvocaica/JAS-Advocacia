@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { format, addDays, addBusinessDays } from "date-fns";
+import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   Loader2, FileText, Scale, User, Gavel, CalendarClock, ExternalLink,
@@ -21,6 +21,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { TipoItem, Prioridade } from "../../controladoria/types";
 import { registrarAtendimento } from "@/lib/atendimentos";
+import { calcularPrazo, foroDoProcesso } from "@/lib/prazos-forenses";
 
 interface Props {
   analiseId: string;
@@ -248,12 +249,17 @@ function ItemCard({ item, userId, onSalvar, onIgnorar, onConvertido }: CardProps
 
   const dataSugerida = useMemo(() => {
     if (!item.prazo_dias || !item.data_publicacao) return "";
-    const base = new Date(item.data_publicacao + "T00:00:00");
-    const d = item.prazo_tipo === "dias_corridos"
-      ? addDays(base, item.prazo_dias)
-      : addBusinessDays(base, item.prazo_dias);
-    return format(d, "yyyy-MM-dd");
-  }, [item.prazo_dias, item.prazo_tipo, item.data_publicacao]);
+    try {
+      return calcularPrazo({
+        data: item.data_publicacao,
+        dias: item.prazo_dias,
+        diasUteis: item.prazo_tipo !== "dias_corridos",
+        foro: foroDoProcesso(item.numero_processo) ?? "outro",
+      }).dataFinal;
+    } catch {
+      return "";
+    }
+  }, [item.prazo_dias, item.prazo_tipo, item.data_publicacao, item.numero_processo]);
 
   const [dataVencimento, setDataVencimento] = useState(dataSugerida);
 

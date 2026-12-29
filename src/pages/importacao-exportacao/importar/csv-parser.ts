@@ -1,5 +1,5 @@
-import * as XLSX from "xlsx";
 import Papa from "papaparse";
+import { lerPlanilha } from "@/lib/planilha";
 import { isValidCpfCnpj } from "@/lib/cpf";
 
 export interface ParsedFile {
@@ -18,7 +18,8 @@ export interface ParsedFile {
 export async function lerArquivoTabular(file: File): Promise<ParsedFile> {
   const ext = file.name.split(".").pop()?.toLowerCase();
   if (ext === "csv") return lerCsv(file);
-  if (ext === "xlsx" || ext === "xls") return lerXlsx(file);
+  if (ext === "xlsx") return lerXlsx(file);
+  if (ext === "xls") throw new Error("Este formato do Excel é antigo. Abra a planilha, salve como .xlsx e envie de novo.");
   throw new Error("Formato não suportado. Use .csv ou .xlsx.");
 }
 
@@ -34,10 +35,7 @@ async function lerCsv(file: File): Promise<ParsedFile> {
 }
 
 async function lerXlsx(file: File): Promise<ParsedFile> {
-  const buffer = await file.arrayBuffer();
-  const wb = XLSX.read(buffer, { type: "array" });
-  const ws = wb.Sheets[wb.SheetNames[0]];
-  const matriz = XLSX.utils.sheet_to_json<string[]>(ws, { header: 1, defval: "" });
+  const matriz = await lerPlanilha(await file.arrayBuffer());
   // Detecta a linha de header: primeira linha com mais de 2 colunas que pareça nome de campo
   let headerIdx = 0;
   for (let i = 0; i < Math.min(matriz.length, 5); i++) {
@@ -49,18 +47,26 @@ async function lerXlsx(file: File): Promise<ParsedFile> {
       break;
     }
   }
-  const headers = (matriz[headerIdx] ?? []).map((c) => String(c).trim()).filter(Boolean);
+  // Guarda a posição de cada coluna: um cabeçalho vazio no meio não pode deslocar os dados.
+  const colunas = (matriz[headerIdx] ?? []).map((c, i) => ({ nome: c.trim(), i })).filter((c) => c.nome);
+  const headers = colunas.map((c) => c.nome);
   const rows: Record<string, string>[] = [];
   for (let i = headerIdx + 1; i < matriz.length; i++) {
     const linha = matriz[i] ?? [];
     if (linha.every((c) => !String(c).trim())) continue;
     const obj: Record<string, string> = {};
-    headers.forEach((h, idx) => {
-      obj[h] = String(linha[idx] ?? "").trim();
+    colunas.forEach(({ nome, i: col }) => {
+      obj[nome] = (linha[col] ?? "").trim();
     });
     rows.push(obj);
   }
   return { headers, rows, nomeArquivo: file.name };
+}
+
+/** Os mesmos dados que a pessoa conferiu na tela, em CSV. */
+export function paraCsv(p: ParsedFile): File {
+  const texto = Papa.unparse({ fields: p.headers, data: p.rows.map((r) => p.headers.map((h) => r[h] ?? "")) });
+  return new File([texto], p.nomeArquivo.replace(/\.[^.]+$/, "") + ".csv", { type: "text/csv" });
 }
 
 // ===================== CAMPOS DO SISTEMA =====================

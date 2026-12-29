@@ -16,9 +16,10 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Users, Briefcase, ClipboardCheck, DollarSign,
   FileText, Handshake, Settings, LogOut, Menu, ChevronDown, Workflow, UserCog, Calendar, Wrench, Database, RefreshCw, Eye, Megaphone, Clock,
-  PanelLeftClose, PanelLeftOpen, Bell, BarChart3, Scale, MessageCircle, Bot, ListChecks, FolderKanban,
+  PanelLeftClose, PanelLeftOpen, Bell, BarChart3, Scale, MessageCircle, Bot, ListChecks, FolderKanban, Gavel, Landmark, Mail, Smartphone,
 } from "lucide-react";
 import { useMuralAvisos } from "@/hooks/useMuralAvisos";
+import { useMensagensPortalNaoLidas } from "@/hooks/useMensagensPortalNaoLidas";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Modulo } from "@/contexts/AuthContext";
 import { NotificacoesBadge } from "@/components/layout/NotificacoesBadge";
@@ -29,6 +30,10 @@ const AssistenteFlutuante = lazy(() =>
   import("@/components/assistente/AssistenteFlutuante").then((m) => ({ default: m.AssistenteFlutuante })),
 );
 import { VisualizarComoDialog } from "@/components/VisualizarComoDialog";
+import { ArrumarMenu } from "@/components/layout/ArrumarMenu";
+import { ehPainel, TrocaPainel } from "@/components/layout/TrocaPainel";
+import { useMenuEscondido } from "@/hooks/useMenuEscondido";
+import { abertoComoAplicativo, InstalarNoCelular } from "@/components/InstalarNoCelular";
 import { PreviewBanner } from "@/components/PreviewBanner";
 import { registrarErro } from "@/lib/telemetria";
 
@@ -55,12 +60,15 @@ const NAV: NavItem[] = [
 
   { grupo: "Clientes e atendimentos", to: "/clientes", label: "Clientes", icon: Users, modulo: "clientes" },
   { grupo: "Clientes e atendimentos", to: "/atendimentos", label: "Atendimentos", icon: MessageCircle, modulo: "clientes" },
+  { grupo: "Clientes e atendimentos", to: "/mensagens-portal", label: "Mensagens do portal", icon: Mail, modulo: "clientes" },
 
   { grupo: "Produção jurídica", to: "/pre-processual", label: "Pré-processual", icon: FolderKanban, algumModulo: ["clientes", "controladoria", "processos"] },
   { grupo: "Produção jurídica", to: "/controladoria", label: "Controladoria", icon: ClipboardCheck, modulo: "controladoria" },
   { grupo: "Produção jurídica", to: "/processos", label: "Processos", icon: Briefcase, modulo: "processos" },
+  { grupo: "Produção jurídica", to: "/inss", label: "Pedidos no INSS", icon: Landmark, modulo: "processos" },
   { grupo: "Produção jurídica", to: "/ferramentas/publicacoes-pje", label: "Intimações", icon: Bell, modulo: "processos" },
   { grupo: "Produção jurídica", to: "/agenda", label: "Agenda e prazos", icon: Calendar },
+  { grupo: "Produção jurídica", to: "/audiencias", label: "Audiências e perícias", icon: Gavel, modulo: "controladoria" },
   { grupo: "Produção jurídica", to: "/documentos", label: "Peças e documentos", icon: FileText, modulo: "documentos" },
   { grupo: "Produção jurídica", to: "/diligencias", label: "Diligências", icon: Scale },
 
@@ -173,6 +181,7 @@ function SidebarContent({
   const { hasPermission, isGestor, profile, signOut, roles, user } = useAuth();
   const { data: comercial } = useComercial();
   const isEstagiaria = roles.includes("estagiario");
+  const portalNaoLidas = useMensagensPortalNaoLidas(hasPermission("clientes", "visualizar"));
   const location = useLocation();
   const grupoDaRota = GRUPOS.find((grupo) =>
     NAV.some((item) => item.grupo === grupo && (
@@ -187,6 +196,17 @@ function SidebarContent({
   );
   const [grupoAberto, setGrupoAberto] = useState<string>(grupoDaRota);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [instalarOpen, setInstalarOpen] = useState(false);
+
+  const { escondidos, salvar: salvarMenu } = useMenuEscondido(user?.id);
+  const [arrumarOpen, setArrumarOpen] = useState(false);
+  const podeVer = (item: NavItem) => {
+    if (item.gestorOnly && !isGestor) return false;
+    if (item.grupo === "Comercial") return item.to === "/comercial/modelos" ? !!comercial?.permissoes.gerenciar : !!(comercial?.permissoes.visualizar || comercial?.permissoes.financeiro_visualizar);
+    if (isEstagiaria && item.to === "/") return false;
+    if (item.algumModulo) return item.algumModulo.some((m) => hasPermission(m, "visualizar"));
+    return !item.modulo || hasPermission(item.modulo, "visualizar");
+  };
 
   useEffect(() => {
     setGrupoAberto(grupoDaRota);
@@ -225,13 +245,7 @@ function SidebarContent({
 
         <nav className={cn("flex-1 overflow-y-auto scrollbar-thin py-4 space-y-1", collapsed ? "px-1" : "px-3")}>
           {GRUPOS.map((grupo) => {
-            const itens = NAV.filter((item) => item.grupo === grupo).filter((item) => {
-              if (item.gestorOnly && !isGestor) return false;
-              if (item.grupo === "Comercial") return item.to === "/comercial/modelos" ? !!comercial?.permissoes.gerenciar : !!(comercial?.permissoes.visualizar || comercial?.permissoes.financeiro_visualizar);
-              if (isEstagiaria && item.to === "/") return false;
-              if (item.algumModulo) return item.algumModulo.some((m) => hasPermission(m, "visualizar"));
-              return !item.modulo || hasPermission(item.modulo, "visualizar");
-            });
+            const itens = NAV.filter((item) => item.grupo === grupo && podeVer(item) && !escondidos.includes(item.to));
             if (itens.length === 0) return null;
             const aberto = collapsed || grupoAberto === grupo;
             return (
@@ -259,9 +273,9 @@ function SidebarContent({
                       const isActive = item.to === "/" || item.to === "/comercial"
                         ? location.pathname === item.to
                         : location.pathname === item.to || location.pathname.startsWith(item.to + "/");
-                      return <SidebarItem key={item.to} to={item.to} label={item.label} icon={item.icon} collapsed={collapsed} isActive={isActive} onNavigate={onNavigate} />;
+                      return <SidebarItem key={item.to} to={item.to} label={item.label} icon={item.icon} collapsed={collapsed} isActive={isActive} onNavigate={onNavigate}
+                        rightSlot={item.to === "/mensagens-portal" && portalNaoLidas > 0 ? <Badge variant="secondary" className="bg-destructive text-destructive-foreground h-5 px-1.5">{portalNaoLidas}</Badge> : undefined} />;
                     })}
-                    {grupo === "Início" && isGestor && <SidebarItem to="/painel-juliana" label="Painel da Juliana" icon={LayoutDashboard} collapsed={collapsed} isActive={location.pathname.startsWith("/painel-juliana")} onNavigate={onNavigate} />}
                     {grupo === "Gestão de pessoas / RH" && isEstagiaria && <SidebarItem to="/ponto" label="Meu ponto" icon={Clock} collapsed={collapsed} isActive={location.pathname.startsWith("/ponto")} onNavigate={onNavigate} />}
                     {grupo === "Sistema" && isGestor && <>
                       <SidebarItem to="/usuarios" label="Usuários e permissões" icon={Users} collapsed={collapsed} isActive={location.pathname.startsWith("/usuarios")} onNavigate={onNavigate} />
@@ -328,6 +342,16 @@ function SidebarContent({
                   <DropdownMenuSeparator />
                 </>
               )}
+              <DropdownMenuItem onClick={() => setArrumarOpen(true)}>
+                <ListChecks className="w-4 h-4 mr-2" />
+                Arrumar o menu
+              </DropdownMenuItem>
+              {!abertoComoAplicativo() && (
+                <DropdownMenuItem onClick={() => setInstalarOpen(true)}>
+                  <Smartphone className="w-4 h-4 mr-2" />
+                  Pôr na tela do celular
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => signOut()}>
                 <LogOut className="w-4 h-4 mr-2" />
                 Sair
@@ -336,13 +360,21 @@ function SidebarContent({
           </DropdownMenu>
         </div>
         <VisualizarComoDialog open={previewOpen} onOpenChange={setPreviewOpen} />
+        <ArrumarMenu
+          open={arrumarOpen}
+          onOpenChange={setArrumarOpen}
+          grupos={GRUPOS.map((g) => ({ nome: g, itens: NAV.filter((i) => i.grupo === g && podeVer(i)) })).filter((g) => g.itens.length)}
+          escondidos={escondidos}
+          onSalvar={salvarMenu}
+        />
+        <InstalarNoCelular open={instalarOpen} onOpenChange={setInstalarOpen} />
       </div>
     </TooltipProvider>
   );
 }
 
 export default function AppLayout() {
-  const { refresh } = useAuth();
+  const { refresh, isGestor } = useAuth();
   const [sincronizando, setSincronizando] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -427,6 +459,7 @@ export default function AppLayout() {
         <main className="flex-1 min-w-0 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-24 relative isolate">
           <RouteErrorBoundary resetKey={location.pathname} modulo="app">
             <div key={location.pathname} className="animate-fade-in">
+              {isGestor && ehPainel(location.pathname) && <TrocaPainel />}
               <Outlet />
             </div>
           </RouteErrorBoundary>

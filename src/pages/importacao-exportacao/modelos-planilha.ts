@@ -1,7 +1,7 @@
-import * as XLSX from "xlsx";
+import { gerarPlanilha } from "@/lib/planilha";
 
 /** Gera um modelo .xlsx para importação de processos com header e exemplo. */
-export function gerarModeloProcessos(): Blob {
+export function gerarModeloProcessos(): Promise<Blob> {
   const dados = [
     ["MODELO DE IMPORTAÇÃO DE PROCESSOS — LegisFlow"],
     ["Preencha a partir da linha 3. Não altere os nomes das colunas."],
@@ -11,21 +11,17 @@ export function gerarModeloProcessos(): Blob {
       "vara","juiz","observacoes",
     ],
     [
-      "0000892-11.2026.8.11.0014","","judicial","previdenciario",
+      "0000001-00.2026.8.11.0000","","judicial","previdenciario",
       "BPC/LOAS","em_andamento","22252.39","15/04/2026",
-      "Maria dos Milagres Nunes","004.516.312-00",
-      "1ª Vara Federal","Dr. João Silva","Negativa INSS em 10/02/2026",
+      "Pessoa de Exemplo","111.222.333-96",
+      "1ª Vara Federal","Nome do juiz","Negativa INSS em 10/02/2026",
     ],
   ];
-  const ws = XLSX.utils.aoa_to_sheet(dados);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Processos");
-  const buffer = XLSX.write(wb, { type: "array", bookType: "xlsx" });
-  return new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  return gerarPlanilha([{ nome: "Processos", linhas: dados }]);
 }
 
 /** Gera um modelo .xlsx para importação de clientes com header e exemplo. */
-export function gerarModeloClientes(): Blob {
+export function gerarModeloClientes(): Promise<Blob> {
   const dados = [
     ["MODELO DE IMPORTAÇÃO DE CLIENTES — LegisFlow"],
     ["Preencha a partir da linha 3. Não altere os nomes das colunas."],
@@ -34,14 +30,10 @@ export function gerarModeloClientes(): Blob {
       "cidade","estado","profissao","como_chegou","observacoes",
     ],
     [
-      "Maria dos Milagres Nunes","004.516.312-00","15/03/1975",
-      "91999999999","maria@email.com","Belém","PA",
-      "Do lar","indicacao","Indicada pelo Dr. Matheus",
+      "Pessoa de Exemplo","111.222.333-96","15/03/1975",
+      "66999999999","pessoa@exemplo.com.br","Belém","PA",
+      "Do lar","indicacao","Indicação de exemplo",
     ],
   ];
-  const ws = XLSX.utils.aoa_to_sheet(dados);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Clientes");
-  const buffer = XLSX.write(wb, { type: "array", bookType: "xlsx" });
-  return new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  return gerarPlanilha([{ nome: "Clientes", linhas: dados }]);
 }

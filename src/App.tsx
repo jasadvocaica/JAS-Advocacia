@@ -58,6 +58,9 @@ const ProcessoDetalhe = lazy(() => import("@/pages/processos/ProcessoDetalhe"));
 const Controladoria = lazy(() => import("@/pages/controladoria/Controladoria"));
 const PreProcessual = lazy(() => import("@/pages/pre-processual/PreProcessual"));
 const EscritorioEmDia = lazy(() => import("@/pages/mutirao/EscritorioEmDia"));
+const MensagensPortal = lazy(() => import("@/pages/clientes/MensagensPortal"));
+const PedidosInss = lazy(() => import("@/pages/processos/PedidosInss"));
+const AudienciasPericias = lazy(() => import("@/pages/controladoria/AudienciasPericias"));
 const ControladoriaPerformance = lazy(() => import("@/pages/controladoria/Performance"));
 const FluxosList = lazy(() => import("@/pages/fluxos/FluxosList"));
 const FluxoEditor = lazy(() => import("@/pages/fluxos/FluxoEditor"));
@@ -65,6 +68,7 @@ const FinanceiroDashboard = lazy(() => import("@/pages/financeiro/FinanceiroDash
 const ContratosList = lazy(() => import("@/pages/financeiro/ContratosList"));
 const ContratoForm = lazy(() => import("@/pages/financeiro/ContratoForm"));
 const ContratoDetalhe = lazy(() => import("@/pages/financeiro/ContratoDetalhe"));
+const RendimentoPorTese = lazy(() => import("@/pages/financeiro/RendimentoPorTese"));
 const PagamentosList = lazy(() => import("@/pages/financeiro/PagamentosList"));
 const ParcelasAReceber = lazy(() => import("@/pages/financeiro/ParcelasAReceber"));
 const RepassesList = lazy(() => import("@/pages/financeiro/RepassesList"));
@@ -347,6 +351,9 @@ const AppRoutes = () => {
         <Route path="/controladoria" element={<ProtectedRoute requireModulo="controladoria"><Controladoria /></ProtectedRoute>} />
         <Route path="/controladoria/performance" element={<ProtectedRoute requireModulo="controladoria"><ControladoriaPerformance /></ProtectedRoute>} />
         <Route path="/agenda" element={<Agenda />} />
+        <Route path="/mensagens-portal" element={<ProtectedRoute requireModulo="clientes"><MensagensPortal /></ProtectedRoute>} />
+        <Route path="/inss" element={<ProtectedRoute requireModulo="processos"><PedidosInss /></ProtectedRoute>} />
+        <Route path="/audiencias" element={<ProtectedRoute requireModulo="controladoria"><AudienciasPericias /></ProtectedRoute>} />
         <Route path="/diligencias" element={<Diligencias />} />
         <Route path="/fluxos" element={<ProtectedRoute requireModulo="controladoria"><FluxosList /></ProtectedRoute>} />
         <Route path="/fluxos/novo" element={<ProtectedRoute requireModulo="controladoria"><FluxoEditor /></ProtectedRoute>} />
@@ -356,6 +363,7 @@ const AppRoutes = () => {
         <Route path="/financeiro/contratos/novo" element={<ProtectedRoute requireModulo="financeiro" requireAcao="criar"><ContratoForm /></ProtectedRoute>} />
         <Route path="/financeiro/contratos/:id" element={<ProtectedRoute requireModulo="financeiro"><ContratoDetalhe /></ProtectedRoute>} />
         <Route path="/financeiro/contratos/:id/editar" element={<ProtectedRoute requireModulo="financeiro" requireAcao="editar"><ContratoForm /></ProtectedRoute>} />
+        <Route path="/financeiro/teses" element={<ProtectedRoute requireModulo="financeiro"><RendimentoPorTese /></ProtectedRoute>} />
         <Route path="/financeiro/pagamentos" element={<ProtectedRoute requireModulo="financeiro"><PagamentosList /></ProtectedRoute>} />
         <Route path="/financeiro/parcelas" element={<ProtectedRoute requireModulo="financeiro"><ParcelasAReceber /></ProtectedRoute>} />
         <Route path="/financeiro/repasses" element={<ProtectedRoute requireModulo="financeiro"><RepassesList /></ProtectedRoute>} />

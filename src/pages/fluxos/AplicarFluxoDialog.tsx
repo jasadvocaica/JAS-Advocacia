@@ -9,21 +9,25 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Workflow } from "lucide-react";
 import { toast } from "sonner";
+import { format } from "date-fns";
+import { teseDoTexto } from "@/lib/teses";
 
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   processoId?: string | null;
   clienteId?: string | null;
+  /** Tipo de ação do processo, para já escolher o caminho da tese. */
+  tipoAcao?: string | null;
   onSuccess?: () => void;
 }
 
-export function AplicarFluxoDialog({ open, onOpenChange, processoId, clienteId, onSuccess }: Props) {
+export function AplicarFluxoDialog({ open, onOpenChange, processoId, clienteId, tipoAcao, onSuccess }: Props) {
   const [templates, setTemplates] = useState<{ id: string; nome: string; gatilho: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [aplicando, setAplicando] = useState(false);
   const [templateId, setTemplateId] = useState<string>("");
-  const [dataGatilho, setDataGatilho] = useState(new Date().toISOString().slice(0, 10));
+  const [dataGatilho, setDataGatilho] = useState(format(new Date(), "yyyy-MM-dd"));
 
   useEffect(() => {
     if (!open) return;
@@ -34,10 +38,14 @@ export function AplicarFluxoDialog({ open, onOpenChange, processoId, clienteId, 
       .eq("ativo", true)
       .order("nome")
       .then(({ data }: any) => {
-        setTemplates(data ?? []);
+        const lista = (data ?? []) as { id: string; nome: string; gatilho: string }[];
+        setTemplates(lista);
+        const tese = teseDoTexto(tipoAcao);
+        const daTese = tese === "outra" || tese === "sem_tese" ? [] : lista.filter((t) => teseDoTexto(t.nome) === tese);
+        if (daTese.length === 1) setTemplateId((atual) => atual || daTese[0].id);
         setLoading(false);
       });
-  }, [open]);
+  }, [open, tipoAcao]);
 
   const aplicar = async () => {
     if (!templateId) return toast.error("Selecione um fluxo");

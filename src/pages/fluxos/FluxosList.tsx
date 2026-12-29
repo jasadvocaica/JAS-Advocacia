@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Plus, Loader2, Search, Workflow, Power, PowerOff, Trash2, Upload } from "lucide-react";
 import { GATILHO_LABELS, AREA_OPTIONS, FluxoTemplate } from "./types";
 import { toast } from "sonner";
+import { CAMINHOS } from "@/lib/caminhos-por-tese";
 import { ImportarFluxosMdDialog } from "./ImportarFluxosMdDialog";
 
 export default function FluxosList() {
@@ -66,6 +67,8 @@ export default function FluxosList() {
     load();
   };
 
+  const caminhosNovos = CAMINHOS.filter((c) => !templates.some((t) => t.nome.trim().toLowerCase() === c.nome.toLowerCase()));
+
   const filtered = templates.filter((t) =>
     t.nome.toLowerCase().includes(busca.toLowerCase()) ||
     (t.descricao ?? "").toLowerCase().includes(busca.toLowerCase())
@@ -94,6 +97,18 @@ export default function FluxosList() {
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar fluxo..." className="pl-9" />
         </div>
       </Card>
+
+      {isGestor && !loading && caminhosNovos.length > 0 && (
+        <Card className="p-5 mb-6">
+          <h2 className="font-semibold">Caminhos sugeridos por tese</h2>
+          <p className="text-sm text-muted-foreground mb-3">Tarefas e documentos já preenchidos. Você confere, muda e salva.</p>
+          <div className="flex flex-wrap gap-2">
+            {caminhosNovos.map((c) => (
+              <Button key={c.id} asChild size="sm" variant="outline"><Link to={`/fluxos/novo?caminho=${c.id}`}>{c.nome}</Link></Button>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {loading ? (
         <div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
