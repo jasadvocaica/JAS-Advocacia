@@ -433,7 +433,7 @@ export default function AppLayout() {
         </main>
       </div>
 
-      {!location.pathname.startsWith("/documentos/pecas/") && (
+      {!location.pathname.startsWith("/documentos/pecas/") && location.pathname !== "/comercial/central-teste" && (
         <Suspense fallback={null}>
           <AssistenteFlutuante />
         </Suspense>

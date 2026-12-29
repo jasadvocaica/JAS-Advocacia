@@ -6,9 +6,9 @@
 - 29/12: **Agentes de atendimento em modo de teste** no branch `claude/agente-ia`, em cima da central. Função, migration
   e telas prontas, sem chave, sem envio e sem publicar. Merge, migration e função só com o sim da gestora.
   O que falta para uso real está em `docs/AGENTE_ATENDIMENTO.md`.
-- 28/12: **Central de atendimento em modo de teste** no branch `claude/central-atendimento`, com dados
-  inventados, sem banco e sem envio. Validado: tsc, 898 testes, SQL e build. Merge só depois do sim da
-  gestora. Para uso real faltam: tabelas de setores/passagens/teses, API oficial do WhatsApp e robô de verdade.
+- 28/12: **Central de atendimento em modo de teste** (branch `claude/central-atendimento`), com dados
+  inventados, sem banco e sem envio. Validado: tsc, 898 testes, SQL e build. Publicação
+  autorizada pela gestora em 29/12, só para gestora em Comercial > Central (teste). Para uso real faltam: tabelas de setores/passagens/teses, API oficial do WhatsApp e robô de verdade.
 - Nenhuma tarefa aberta por este agente após este commit. Próximo passo depende da gestora:
   backup + aplicar as **duas** migrations (`20261206210000` e depois `20261206230000`) + merge
   (ver `docs/DEPLOYMENT.md`).
