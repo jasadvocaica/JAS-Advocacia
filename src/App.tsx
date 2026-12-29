@@ -68,6 +68,7 @@ const FinanceiroDashboard = lazy(() => import("@/pages/financeiro/FinanceiroDash
 const ContratosList = lazy(() => import("@/pages/financeiro/ContratosList"));
 const ContratoForm = lazy(() => import("@/pages/financeiro/ContratoForm"));
 const ContratoDetalhe = lazy(() => import("@/pages/financeiro/ContratoDetalhe"));
+const RendimentoPorTese = lazy(() => import("@/pages/financeiro/RendimentoPorTese"));
 const PagamentosList = lazy(() => import("@/pages/financeiro/PagamentosList"));
 const ParcelasAReceber = lazy(() => import("@/pages/financeiro/ParcelasAReceber"));
 const RepassesList = lazy(() => import("@/pages/financeiro/RepassesList"));
@@ -362,6 +363,7 @@ const AppRoutes = () => {
         <Route path="/financeiro/contratos/novo" element={<ProtectedRoute requireModulo="financeiro" requireAcao="criar"><ContratoForm /></ProtectedRoute>} />
         <Route path="/financeiro/contratos/:id" element={<ProtectedRoute requireModulo="financeiro"><ContratoDetalhe /></ProtectedRoute>} />
         <Route path="/financeiro/contratos/:id/editar" element={<ProtectedRoute requireModulo="financeiro" requireAcao="editar"><ContratoForm /></ProtectedRoute>} />
+        <Route path="/financeiro/teses" element={<ProtectedRoute requireModulo="financeiro"><RendimentoPorTese /></ProtectedRoute>} />
         <Route path="/financeiro/pagamentos" element={<ProtectedRoute requireModulo="financeiro"><PagamentosList /></ProtectedRoute>} />
         <Route path="/financeiro/parcelas" element={<ProtectedRoute requireModulo="financeiro"><ParcelasAReceber /></ProtectedRoute>} />
         <Route path="/financeiro/repasses" element={<ProtectedRoute requireModulo="financeiro"><RepassesList /></ProtectedRoute>} />

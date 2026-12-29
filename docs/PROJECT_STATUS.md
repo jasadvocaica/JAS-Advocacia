@@ -1,8 +1,10 @@
 # Situação do projeto — Juris One
 
-Última atualização: 29/12/2026 (Claude Code, branch `claude/agente-ia`).
+Última atualização: 29/12/2026 (Claude Code, branch `claude/melhorias-2027`).
 
 ## Em andamento
+- 29/12: **Melhorias do Plano 2027** no branch `claude/melhorias-2027`. A gestora pediu para fazer todas. Primeira leva pronta, sem
+  migration (ver `CHANGELOG.md`). Validado: tsc, testes, SQL e build. Merge só com o sim da gestora.
 - 29/12: **Agentes de atendimento em modo de teste** no branch `claude/agente-ia`, em cima da central. Função, migration
   e telas prontas, sem chave, sem envio e sem publicar. Merge, migration e função só com o sim da gestora.
   O que falta para uso real está em `docs/AGENTE_ATENDIMENTO.md`.

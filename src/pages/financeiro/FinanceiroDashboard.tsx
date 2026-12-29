@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Wallet, TrendingUp, AlertCircle, Clock, CheckCircle2, Plus,
   FileText, ArrowUpRight, Loader2, Users, HandCoins, Settings, Calculator,
-  TrendingDown, Package, GitCompare, ReceiptText,
+  TrendingDown, Package, GitCompare, ReceiptText, Scale,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -204,6 +204,9 @@ export default function FinanceiroDashboard() {
         title="Financeiro"
         description="Visão geral de honorários, diligências, recebimentos e repasses"
       >
+        <Button asChild variant="outline" size="sm">
+          <Link to="/financeiro/teses"><Scale className="w-4 h-4" /> Quanto rende cada tese</Link>
+        </Button>
         {isGestor && (
           <Button asChild variant="outline" size="sm">
             <Link to="/financeiro/dashboard">

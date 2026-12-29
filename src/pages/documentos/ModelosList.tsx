@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { FileText, Plus, Search, Eye, Copy, Trash2, FileSignature } from "lucide-react";
 import { AREAS_LABEL, CATEGORIAS_LABEL, DocAreaDireito, DocCategoria, DocModelo } from "./types";
 import { toast } from "@/hooks/use-toast";
+import { ESQUELETOS, temTextoPorEscrever } from "@/lib/caminhos-por-tese";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -82,6 +83,8 @@ export default function ModelosList() {
     setExcluirId(null);
   };
 
+  const faltam = ESQUELETOS.filter((e) => !modelos.some((m) => m.titulo.trim().toLowerCase() === e.titulo.toLowerCase()));
+
   const filtrados = modelos.filter((m) => {
     if (filtroCategoria !== "todas" && m.categoria !== filtroCategoria) return false;
     if (filtroArea !== "todas" && m.area_direito !== filtroArea) return false;
@@ -125,6 +128,18 @@ export default function ModelosList() {
         </Select>
       </Card>
 
+      {podeCriar && !carregando && faltam.length > 0 && (
+        <Card className="p-5">
+          <h2 className="font-semibold">Modelos que ainda faltam</h2>
+          <p className="text-sm text-muted-foreground mb-3">Abre com a estrutura e os dados do cliente em campos automáticos. O texto é o seu: cole de uma petição boa.</p>
+          <div className="flex flex-wrap gap-2">
+            {faltam.map((e) => (
+              <Button key={e.id} asChild size="sm" variant="outline"><Link to={`/documentos/modelos/novo?estrutura=${e.id}`}>{e.titulo}</Link></Button>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {carregando ? (
         <div className="text-center py-12 text-muted-foreground">Carregando...</div>
       ) : filtrados.length === 0 ? (
@@ -160,7 +175,10 @@ export default function ModelosList() {
                 Usado {m.uso_count} {m.uso_count === 1 ? "vez" : "vezes"}
               </div>
               <div className="flex gap-1 pt-2 border-t">
-                {podeCriar && (
+                {podeCriar && temTextoPorEscrever(m.conteudo_html) && (
+                  <span className="flex-1 self-center text-xs font-medium">Falta escrever o texto</span>
+                )}
+                {podeCriar && !temTextoPorEscrever(m.conteudo_html) && (
                   <Button asChild variant="default" size="sm" className="flex-1">
                     <Link to={`/documentos/pecas/novo?modelo_id=${m.id}&categoria=${m.categoria}`}>
                       <FileSignature className="w-3.5 h-3.5 mr-1" /> Usar

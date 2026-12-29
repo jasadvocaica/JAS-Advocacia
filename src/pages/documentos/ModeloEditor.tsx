@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { PecaEditor } from "./editor/PecaEditor";
 import { AREAS_LABEL, CATEGORIAS_LABEL, DocModelo, DocCategoria, DocAreaDireito } from "./types";
 import { extrairVariaveis } from "@/lib/documentos-variaveis";
+import { esqueletoPorId, htmlDoEsqueleto } from "@/lib/caminhos-por-tese";
 import { toast } from "@/hooks/use-toast";
 import { Save, ArrowLeft, FileSignature } from "lucide-react";
 
@@ -26,11 +27,13 @@ export default function ModeloEditor() {
 
   const [carregando, setCarregando] = useState(editando);
   const [salvando, setSalvando] = useState(false);
-  const [titulo, setTitulo] = useState("");
+  const [busca] = useSearchParams();
+  const esqueleto = editando ? null : esqueletoPorId(busca.get("estrutura"));
+  const [titulo, setTitulo] = useState(esqueleto?.titulo ?? "");
   const [descricao, setDescricao] = useState("");
-  const [categoria, setCategoria] = useState<DocCategoria>("peticao_inicial");
+  const [categoria, setCategoria] = useState<DocCategoria>(esqueleto?.categoria ?? "peticao_inicial");
   const [areaDireito, setAreaDireito] = useState<DocAreaDireito>("previdenciario");
-  const [conteudoHtml, setConteudoHtml] = useState("<p></p>");
+  const [conteudoHtml, setConteudoHtml] = useState(esqueleto ? htmlDoEsqueleto(esqueleto) : "<p></p>");
   const [fonte, setFonte] = useState("Bookman Old Style");
   const [tamanhoFonte, setTamanhoFonte] = useState(12);
   const [espacamento, setEspacamento] = useState(1.5);

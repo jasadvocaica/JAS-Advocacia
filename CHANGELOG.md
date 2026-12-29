@@ -12,6 +12,13 @@ Formato: data — branch — resumo. Itens mais recentes no topo.
 ### Planilhas
 - Sai a biblioteca `xlsx` (falhas GHSA-4r6h-8v6p-xvw6 e GHSA-5pgg-2g8v-p4x9, sem correção no npm). Leitura e escrita agora em
   `src/lib/planilha.ts`, com limite de tamanho. A importação envia CSV ao servidor. O formato antigo `.xls` pede para salvar como `.xlsx`.
+### Dia a dia
+- **Pedidos no INSS** (`/inss`): por situação, com os parados há 30 ou 90 dias; exigência e negativa viram prazo de 30 dias corridos.
+- **Mensagens do portal** (`/mensagens-portal`): a equipe lê e responde o que o cliente escreve, com número no menu.
+- Busca geral acha peças pelo título e pelo nome do cliente. Criar prazo a partir de Intimações usava uma origem que o banco recusa: corrigido.
+- **Quanto rende cada tese** (`/financeiro/teses`), caminhos sugeridos por tese em Fluxos e estrutura de modelos em Peças. Só valem depois de salvos.
+- Ícone na tela do celular (`manifest.webmanifest`), **Arrumar o menu** e dois painéis à vista para a gestora. Nenhuma tela foi apagada.
+- Nada nesta leva depende de migration.
 
 ## 2026-12-29 — `claude/agente-ia` — Agentes de atendimento (modo de teste)
 ### Adicionado
