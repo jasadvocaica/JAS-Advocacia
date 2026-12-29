@@ -8,6 +8,9 @@ Formato: data — branch — resumo. Itens mais recentes no topo.
   (sem retorno, para responder, para chamar, sem próximo contato), setores com prazo próprio, passar com
   "Assumir", ficha ao lado, etiquetas, notas, próximo contato, funil, respostas prontas e robô simulado que
   só escreve rascunho. Setores, teses, perguntas, etapas, etiquetas, respostas e robô são editados na tela.
+- Segunda volta: tela **Hoje**, áudio com transcrição, foto e documento com lista por tese, busca na conversa,
+  mensagens curtas em sequência, mensagem programada e retornos por tese (param quando a pessoa responde), proposta
+  até virar cliente com contrato e caso, robô por tese com pergunta condicional, **Resultados** e quem só acompanha.
 - Só dados inventados, guardados no navegador (`localStorage`). Não lê nem grava no Supabase, não envia
   mensagem e não tem migration. Regras em `src/lib/central`, com testes; a troca para dados reais fica em
   `src/pages/comercial/central/useCentral.ts`.

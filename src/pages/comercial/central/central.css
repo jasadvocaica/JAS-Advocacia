@@ -16,17 +16,36 @@
 .ca input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--az)}
 .ca :focus-visible{outline:3px solid color-mix(in srgb,var(--az) 55%,transparent);outline-offset:1px}
 .ca-linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.ca-check{display:flex;gap:10px;align-items:center;min-height:44px}
+.ca-pessoa .ca-check{white-space:nowrap}.ca-check{display:flex;gap:10px;align-items:center;min-height:44px}
 .ca-campo{display:grid;gap:6px;color:var(--mu);font-size:15px}.ca-campo textarea{color:var(--tx)}
 
 .ca-teste{background:var(--amf);color:#4d3200;padding:12px 16px;border-radius:12px;display:grid;gap:8px;font-size:15px}
 .ca-teste button{background:#fffaf0;border-color:#e2c27c}
 .ca-status:empty{display:none}.ca-status{font-weight:600}
-.ca-topo{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:18px 0 12px}
+.ca-topo{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;padding:18px 0 12px}
 .ca-vercomo{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mu);white-space:nowrap}.ca-vercomo select{max-width:210px}
-.ca-topo nav{grid-column:1/-1;display:flex;gap:4px;border-bottom:1px solid var(--li)}
-.ca-topo nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mu);font-size:16px}
+.ca-topo nav{flex:1 1 100%;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--li)}
+.ca-topo nav button{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mu);font-size:16px}
 .ca-topo nav button[aria-current]{border-color:var(--az);color:var(--tx)}
+
+.ca-teste summary{cursor:pointer;padding:2px 0}.ca-teste details[open] summary{padding-bottom:10px}
+.ca-ajuda{color:var(--mu);font-size:14px}
+.ca-hoje{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.ca-comeco{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:4px 0 8px}.ca-frase{font-size:20px;font-weight:600;line-height:1.3;text-wrap:balance}
+.ca-comeco .ca-numeros{flex:1 1 100%}.ca-comeco .ca-pri{min-height:50px;font-size:17px;padding:10px 20px}
+.ca-numeros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1px solid var(--li)}
+.ca-numeros div{padding:12px 0}.ca-numeros dt{color:var(--mu);font-size:14px}.ca-numeros dd{font-size:24px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.ca-numeros dd small{font-weight:400}
+.ca-fila .ca-grupo.sem_retorno{margin-inline:0;border-radius:14px;padding:12px 10px 4px}
+.ca-grupo.para_mim h2{color:var(--az)}.ca-grupo.propostas h2{color:var(--am)}.ca-grupo.programadas h2{color:var(--mu)}
+.ca-item-porque{color:var(--mu);font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ca-resultados{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}.ca-tabelas{display:grid;gap:28px}
+.ca-resultados h2{padding-bottom:6px}
+.ca table{width:100%;border-collapse:collapse;font-size:15px}.ca th,.ca td{padding:9px 0 9px 8px;border-bottom:1px solid var(--li);text-align:right;font-variant-numeric:tabular-nums}
+.ca th:first-child{text-align:left;padding-left:0}.ca thead th{color:var(--mu);font-size:13px;font-weight:600}.ca tbody th{font-weight:400}
+.ca-soma{font-size:14px;color:var(--mu);margin-top:-8px!important;padding-bottom:10px}
+.ca-maisfiltros{margin-top:4px}.ca-maisfiltros summary{padding:10px 2px;cursor:pointer;color:var(--az);font-size:15px}
+.ca-partes{padding-bottom:14px}
 
 .ca-paineis{display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);border:1px solid var(--li);border-radius:14px;overflow:hidden;background:#fff;height:max(560px,calc(100dvh - 150px))}
 .ca-lista,.ca-conversa,.ca-ficha{height:100%;min-height:0}
@@ -40,7 +59,7 @@
 .ca-grupo h2{display:flex;justify-content:space-between;padding:0 4px 6px;font-size:16px}
 .ca-grupo.sem_retorno{background:var(--ve);margin-inline:-12px;padding:12px}.ca-grupo.sem_retorno h2{color:#fff;font-size:18px}
 .ca-grupo.chamar h2,.ca-grupo.sem_proximo h2{color:var(--am)}.ca-grupo.esperando h2,.ca-grupo.encerrada h2{color:var(--mu)}
-.ca .ca-item{display:grid;gap:3px;width:100%;text-align:left;padding:12px;margin-bottom:8px;font-weight:400;border-radius:12px;color:var(--tx)}
+.ca .ca-item{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;width:100%;text-align:left;padding:12px;margin-bottom:8px;font-weight:400;border-radius:12px;color:var(--tx)}
 .ca .ca-item[aria-current]{border-color:var(--az);box-shadow:inset 0 0 0 2px var(--az)}
 .ca-item-topo{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.ca-item-topo strong{font-size:16px}
 .ca-item-topo em{font-style:normal;font-size:13px;color:var(--mu);text-align:right}
@@ -60,6 +79,16 @@
 .ca-msgs{flex:1;min-height:0;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:10px;background:#f1f5f9}
 .ca-msg{max-width:min(82%,520px);padding:9px 13px;border-radius:14px;background:#fff;align-self:flex-start;border:1px solid var(--li);overflow-wrap:anywhere}
 .ca-msg p{white-space:pre-wrap}.ca-msg.escritorio{align-self:flex-end;background:#d6e9fc;border-color:#bcd9f6}
+.ca-msg>b{display:block}.ca-msg>select{margin-top:8px}
+.ca-transcricao{margin-top:6px!important;padding-top:6px;border-top:1px solid var(--li)}
+.ca-arquivo{display:flex;align-items:center;gap:10px}.ca-arquivo span{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:8px;background:#e3e9f0;color:var(--mu);font-size:13px;font-weight:700}
+.ca-msg.ca-futura{background:#fff;border:1px dashed var(--az)}
+.ca-buscar{display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid var(--li);flex:none}.ca-buscar button{flex:none}
+.ca-faixa.ca-parada{flex-wrap:wrap}
+.ca-resumo{white-space:pre-line;font-size:15px}.ca-nota{white-space:pre-line}
+.ca-retornos{display:grid;gap:8px;border-top:1px solid var(--li);padding-top:10px;font-size:14px;color:var(--mu)}.ca-retornos strong,.ca-retornos b{color:var(--tx)}.ca-retornos button{justify-self:start}
+.ca-gaveta input[type=datetime-local]{flex:1 1 200px;width:auto}
+.ca-proposta{display:grid;gap:8px}
 .ca-aviso{align-self:center;text-align:center;font-size:14px;color:var(--mu);max-width:92%}
 .ca-rascunho{align-self:stretch;background:var(--amf);border:1px dashed #d1a240;border-radius:14px;padding:12px;display:grid;gap:8px;color:#4d3200;font-size:15px}.ca-rascunho textarea{color:var(--tx)}
 .ca-gaveta{border-top:1px solid var(--li);padding:12px 14px;display:grid;gap:10px;max-height:46%;overflow-y:auto;flex:none;background:#fff}
@@ -87,12 +116,17 @@
 .ca-ajustes{columns:2;column-gap:28px}
 .ca-bloco{break-inside:avoid;display:grid;gap:10px;padding:18px 0 26px;border-top:2px solid var(--tx)}.ca-bloco>p{color:var(--mu);font-size:15px}
 .ca-bloco>div:not(.ca-reg){display:grid;gap:10px}
-.ca-reg{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ca-reg>input:not([type=number]),.ca-reg>textarea{flex:1 1 160px;width:auto}
+.ca-reg{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ca-reg>input:not([type=number]),.ca-reg>textarea{flex:1 1 130px;width:auto}
 .ca-pessoa{padding-bottom:12px;border-bottom:1px solid var(--li)}.ca-pronta>textarea{flex-basis:100%}
 .ca-min{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mu)}.ca .ca-min input{width:78px}.ca .ca-dias input{width:78px}
 .ca-setas{display:flex;gap:4px}.ca-setas button{padding:0;width:44px}
 .ca .ca-apagar{color:var(--ve);font-size:14px;padding:6px 10px}.ca .ca-apagar.certeza{background:var(--ve);border-color:var(--ve);color:#fff}
 .ca-motivo{flex-basis:100%;color:var(--ve);font-size:14px}.ca-novo{flex-wrap:nowrap}.ca-novo button{flex:none}
+
+.ca-bloco h3{padding-top:8px}
+.ca-regras{margin:0;padding-left:20px;font-size:15px;display:grid;gap:4px}
+.ca-perg{padding-bottom:10px;border-bottom:1px solid var(--li)}.ca-cond{flex-basis:100%;font-size:14px;color:var(--mu)}.ca-cond summary,.ca-ensaio summary{cursor:pointer;padding:8px 0;color:var(--az)}.ca-cond[open]{display:grid;gap:8px}
+.ca-ensaio>div{display:flex;flex-direction:column;gap:8px;padding:4px 0}.ca-ensaio .pessoa{color:var(--mu)}
 
 /* A ficha entra no lugar da conversa quando não cabe ao lado. Conta a largura da central, não a da tela, por causa do menu. */
 .ca-ficha{display:none}
@@ -114,4 +148,8 @@
   .ca-ajustes{columns:1}
   .ca-funil section{flex-basis:78vw}
 }
-@media (max-width:420px){.ca h1{font-size:26px}.ca-vercomo{font-size:0;gap:0}.ca-vercomo select{max-width:176px}}
+@container (min-width:900px){
+  .ca-fila{columns:2;column-gap:28px}.ca-fila .ca-grupo{break-inside:avoid;margin:0 0 20px}
+  .ca-numeros{grid-template-columns:repeat(4,minmax(0,1fr))}.ca-tabelas{grid-template-columns:1fr 1fr}
+}
+@media (max-width:420px){.ca-topo nav{gap:0}.ca-topo nav button{padding:8px 7px;font-size:15px}.ca h1{font-size:26px}.ca-vercomo{font-size:0;gap:0}.ca-vercomo select{max-width:176px}}

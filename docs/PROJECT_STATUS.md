@@ -4,7 +4,7 @@
 
 ## Em andamento
 - 28/12: **Central de atendimento em modo de teste** no branch `claude/central-atendimento`, com dados
-  inventados, sem banco e sem envio. Validado: tsc, 874 testes, SQL e build. Merge só depois do sim da
+  inventados, sem banco e sem envio. Validado: tsc, 898 testes, SQL e build. Merge só depois do sim da
   gestora. Para uso real faltam: tabelas de setores/passagens/teses, API oficial do WhatsApp e robô de verdade.
 - Nenhuma tarefa aberta por este agente após este commit. Próximo passo depende da gestora:
   backup + aplicar as **duas** migrations (`20261206210000` e depois `20261206230000`) + merge
