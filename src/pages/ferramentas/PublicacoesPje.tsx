@@ -547,6 +547,7 @@ export default function PublicacoesPje() {
           tipo: "prazo_processual",
           prioridade: "alta",
           dataIntimacao: publicacaoEmTratamento.data_publicacao ?? publicacaoEmTratamento.data_disponibilizacao ?? undefined,
+          marcoInicial: publicacaoEmTratamento.data_publicacao ? "ciencia" : "disponibilizacao",
           origem: "djen",
         } : undefined}
       />

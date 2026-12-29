@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Users, Briefcase, ClipboardCheck, DollarSign,
   FileText, Handshake, Settings, LogOut, Menu, ChevronDown, Workflow, UserCog, Calendar, Wrench, Database, RefreshCw, Eye, Megaphone, Clock,
-  PanelLeftClose, PanelLeftOpen, Bell, BarChart3, Scale, MessageCircle, Bot, ListChecks, FolderKanban,
+  PanelLeftClose, PanelLeftOpen, Bell, BarChart3, Scale, MessageCircle, Bot, ListChecks, FolderKanban, Gavel,
 } from "lucide-react";
 import { useMuralAvisos } from "@/hooks/useMuralAvisos";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -61,6 +61,7 @@ const NAV: NavItem[] = [
   { grupo: "Produção jurídica", to: "/processos", label: "Processos", icon: Briefcase, modulo: "processos" },
   { grupo: "Produção jurídica", to: "/ferramentas/publicacoes-pje", label: "Intimações", icon: Bell, modulo: "processos" },
   { grupo: "Produção jurídica", to: "/agenda", label: "Agenda e prazos", icon: Calendar },
+  { grupo: "Produção jurídica", to: "/audiencias", label: "Audiências e perícias", icon: Gavel, modulo: "controladoria" },
   { grupo: "Produção jurídica", to: "/documentos", label: "Peças e documentos", icon: FileText, modulo: "documentos" },
   { grupo: "Produção jurídica", to: "/diligencias", label: "Diligências", icon: Scale },
 

@@ -2,6 +2,14 @@
 
 Formato: data — branch — resumo. Itens mais recentes no topo.
 
+## 2026-12-29 — `claude/melhorias-2027` — Melhorias do Plano 2027
+### Prazos, audiências e perícias
+- Contagem nova em `src/lib/prazos-forenses.ts`: recesso de 20/12 a 20/1, feriados por tribunal (TJMT, TRF1, TRT23), suspensão
+  do TST em 21 e 22/01/2027, disponibilização no Diário, dias corridos do INSS. Na dúvida, a data sugerida é a mais cedo e a tela avisa.
+- Prazo já lançado não é recalculado ao abrir. A Controladoria mostra os que merecem revisão, sem alterar nada.
+- Tela **Audiências e perícias** (`/audiencias`), com horário no formulário, o que falta em cada evento e lembrete para copiar.
+- Feriados locais em Configurações > Controladoria (tabela `feriados`, que já existia).
+
 ## 2026-12-29 — `claude/agente-ia` — Agentes de atendimento (modo de teste)
 ### Adicionado
 - Parte **Agentes** na central: uma agente por setor e um roteiro por tese (perguntas, sinais de alerta, honorários e
