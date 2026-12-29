@@ -16,9 +16,10 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Users, Briefcase, ClipboardCheck, DollarSign,
   FileText, Handshake, Settings, LogOut, Menu, ChevronDown, Workflow, UserCog, Calendar, Wrench, Database, RefreshCw, Eye, Megaphone, Clock,
-  PanelLeftClose, PanelLeftOpen, Bell, BarChart3, Scale, MessageCircle, Bot, ListChecks, FolderKanban, Gavel, Landmark,
+  PanelLeftClose, PanelLeftOpen, Bell, BarChart3, Scale, MessageCircle, Bot, ListChecks, FolderKanban, Gavel, Landmark, Mail, Smartphone,
 } from "lucide-react";
 import { useMuralAvisos } from "@/hooks/useMuralAvisos";
+import { useMensagensPortalNaoLidas } from "@/hooks/useMensagensPortalNaoLidas";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Modulo } from "@/contexts/AuthContext";
 import { NotificacoesBadge } from "@/components/layout/NotificacoesBadge";
@@ -29,6 +30,7 @@ const AssistenteFlutuante = lazy(() =>
   import("@/components/assistente/AssistenteFlutuante").then((m) => ({ default: m.AssistenteFlutuante })),
 );
 import { VisualizarComoDialog } from "@/components/VisualizarComoDialog";
+import { abertoComoAplicativo, InstalarNoCelular } from "@/components/InstalarNoCelular";
 import { PreviewBanner } from "@/components/PreviewBanner";
 import { registrarErro } from "@/lib/telemetria";
 
@@ -55,6 +57,7 @@ const NAV: NavItem[] = [
 
   { grupo: "Clientes e atendimentos", to: "/clientes", label: "Clientes", icon: Users, modulo: "clientes" },
   { grupo: "Clientes e atendimentos", to: "/atendimentos", label: "Atendimentos", icon: MessageCircle, modulo: "clientes" },
+  { grupo: "Clientes e atendimentos", to: "/mensagens-portal", label: "Mensagens do portal", icon: Mail, modulo: "clientes" },
 
   { grupo: "Produção jurídica", to: "/pre-processual", label: "Pré-processual", icon: FolderKanban, algumModulo: ["clientes", "controladoria", "processos"] },
   { grupo: "Produção jurídica", to: "/controladoria", label: "Controladoria", icon: ClipboardCheck, modulo: "controladoria" },
@@ -175,6 +178,7 @@ function SidebarContent({
   const { hasPermission, isGestor, profile, signOut, roles, user } = useAuth();
   const { data: comercial } = useComercial();
   const isEstagiaria = roles.includes("estagiario");
+  const portalNaoLidas = useMensagensPortalNaoLidas(hasPermission("clientes", "visualizar"));
   const location = useLocation();
   const grupoDaRota = GRUPOS.find((grupo) =>
     NAV.some((item) => item.grupo === grupo && (
@@ -189,6 +193,7 @@ function SidebarContent({
   );
   const [grupoAberto, setGrupoAberto] = useState<string>(grupoDaRota);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [instalarOpen, setInstalarOpen] = useState(false);
 
   useEffect(() => {
     setGrupoAberto(grupoDaRota);
@@ -261,7 +266,8 @@ function SidebarContent({
                       const isActive = item.to === "/" || item.to === "/comercial"
                         ? location.pathname === item.to
                         : location.pathname === item.to || location.pathname.startsWith(item.to + "/");
-                      return <SidebarItem key={item.to} to={item.to} label={item.label} icon={item.icon} collapsed={collapsed} isActive={isActive} onNavigate={onNavigate} />;
+                      return <SidebarItem key={item.to} to={item.to} label={item.label} icon={item.icon} collapsed={collapsed} isActive={isActive} onNavigate={onNavigate}
+                        rightSlot={item.to === "/mensagens-portal" && portalNaoLidas > 0 ? <Badge variant="secondary" className="bg-destructive text-destructive-foreground h-5 px-1.5">{portalNaoLidas}</Badge> : undefined} />;
                     })}
                     {grupo === "Início" && isGestor && <SidebarItem to="/painel-juliana" label="Painel da Juliana" icon={LayoutDashboard} collapsed={collapsed} isActive={location.pathname.startsWith("/painel-juliana")} onNavigate={onNavigate} />}
                     {grupo === "Gestão de pessoas / RH" && isEstagiaria && <SidebarItem to="/ponto" label="Meu ponto" icon={Clock} collapsed={collapsed} isActive={location.pathname.startsWith("/ponto")} onNavigate={onNavigate} />}
@@ -330,6 +336,12 @@ function SidebarContent({
                   <DropdownMenuSeparator />
                 </>
               )}
+              {!abertoComoAplicativo() && (
+                <DropdownMenuItem onClick={() => setInstalarOpen(true)}>
+                  <Smartphone className="w-4 h-4 mr-2" />
+                  Pôr na tela do celular
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => signOut()}>
                 <LogOut className="w-4 h-4 mr-2" />
                 Sair
@@ -338,6 +350,7 @@ function SidebarContent({
           </DropdownMenu>
         </div>
         <VisualizarComoDialog open={previewOpen} onOpenChange={setPreviewOpen} />
+        <InstalarNoCelular open={instalarOpen} onOpenChange={setInstalarOpen} />
       </div>
     </TooltipProvider>
   );
