@@ -35,6 +35,7 @@ export function hoje(e: EstadoCentral, agora: number) {
     primeira: grupos[0]?.conversas[0] ?? null,
     novos: minhas.filter((c) => !c.ficha && mesmoDia(c.criadaEm, agora)).length,
     propostas: { quantas: abertas.length, valor: abertas.reduce((s, c) => s + c.proposta!.valor, 0) },
+    proximos: minhas.filter((c) => c.proximo && situacao(e, c, agora) !== "sem_retorno").sort((a, b) => a.proximo!.em - b.proximo!.em),
     programadas: minhas.filter((c) => ativas(c).length > 0).map((c) => ({ conversa: c, programada: ativas(c)[0], depois: ativas(c).length - 1 }))
       .sort((a, b) => a.programada.em - b.programada.em),
   };
