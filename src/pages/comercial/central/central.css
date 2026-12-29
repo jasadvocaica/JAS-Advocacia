@@ -1,6 +1,8 @@
 /* Central de atendimento, visual claro. Tudo fica dentro de .ca para não mexer no resto do sistema. */
-.ca{--az:#12305f;--azf:#e9eff9;--tx:#0f1b33;--mu:#59647d;--li:#e8ebf1;--bo:#d3d9e4;--ve:#b42318;--alto:calc(100dvh - 128px);--seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2359647d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+.ca{--az:#12305f;--azf:#e9eff9;--tx:#0f1b33;--mu:#59647d;--li:#e8ebf1;--bo:#d3d9e4;--ve:#b42318;--alto:calc(100dvh - 96px);--seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2359647d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 position:relative;color:var(--tx);font:400 15px/1.42 Figtree,"DM Sans",system-ui,-apple-system,sans-serif;text-align:left;-webkit-text-size-adjust:100%}
+/* Encaixe no sistema: desconta o espaço que a moldura das telas (AppLayout) deixa em volta. */
+.ca:not(.ca-cheia){margin:-8px -8px -80px}
 .ca *{box-sizing:border-box;min-width:0}
 .ca h1,.ca h2,.ca h3,.ca h4,.ca p,.ca dl,.ca dd{margin:0;font-family:inherit;letter-spacing:normal}
 .ca h1{font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.015em}.ca h2{font-size:17px;line-height:1.3;font-weight:600}
@@ -28,7 +30,7 @@ position:relative;color:var(--tx);font:400 15px/1.42 Figtree,"DM Sans",system-ui
 .ca .ca-tag{flex:none;min-height:30px;padding:0 9px;border-radius:7px;font-size:12.5px;color:var(--mu);gap:0;white-space:nowrap}
 
 /* Moldura: menu ao lado no computador, embaixo no celular */
-.ca-app{display:grid;grid-template-columns:88px minmax(0,1fr);height:max(600px,var(--alto));background:#fff;border:1px solid var(--li);border-radius:14px;overflow:hidden}
+.ca-app{display:grid;grid-template-columns:88px minmax(0,1fr);height:max(520px,var(--alto));background:#fff;border:1px solid var(--li);border-radius:14px;overflow:hidden}
 .ca-nav{display:flex;flex-direction:column;align-items:center;gap:4px;padding:20px 0 18px;border-right:1px solid var(--li);overflow-y:auto}
 .ca-nav img{width:29px;height:auto;margin-bottom:18px}.ca-nav .ca-av{margin-top:auto}
 .ca .ca-nav button{flex-direction:column;gap:4px;width:76px;min-height:58px;padding:6px 0 4px;border:0;border-radius:10px;font-size:12px;font-weight:500;color:var(--mu);background:none}
@@ -124,15 +126,22 @@ position:relative;color:var(--tx);font:400 15px/1.42 Figtree,"DM Sans",system-ui
 
 /* A ficha entra no lugar da conversa quando não cabe ao lado */
 .tem-ficha .ca-conversa{display:none}.tem-ficha .ca-ficha{display:flex}.tem-ficha .ca-ficha>.ca-voltar{display:flex}
+@container (min-width:920px){
+  .ca-paineis.tem-conversa{grid-template-columns:276px minmax(0,1fr) 272px}
+  .ca-paineis .ca-conversa,.ca-paineis .ca-ficha{display:flex}.ca .ca-paineis .ca-verficha,.ca .ca-paineis .ca-ficha>.ca-voltar{display:none}
+}
+@container (min-width:920px) and (max-width:1039px){.ca .ca-paineis .ca-ib.ca-largo{display:none}.ca-ficha-corpo{padding-inline:18px}.ca-lista .ca-cab{padding-inline:14px}.ca .ca-item{padding-inline:14px}}
 @container (min-width:1040px){
   .ca-paineis.tem-conversa{grid-template-columns:minmax(300px,352px) minmax(0,1fr) minmax(290px,312px)}
-  .ca-paineis .ca-conversa,.ca-paineis .ca-ficha{display:flex}.ca .ca-paineis .ca-verficha,.ca .ca-paineis .ca-ficha>.ca-voltar{display:none}
+  .ca-paineis .ca-conversa,.ca-paineis .ca-ficha{display:flex}
 }
 @container (min-width:900px){
   .ca-duas{grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:64px}.ca-tabelas{grid-template-columns:1fr 1fr;gap:40px 64px}
 }
 @container (max-width:680px){.ca-numeros{grid-template-columns:1fr 1fr}}
+@media (min-width:1024px){.ca:not(.ca-cheia){margin:-16px -16px -80px}}
 @media (max-width:859px){
+  .ca{--alto:calc(100dvh - 64px)}.ca:not(.ca-cheia){margin:-24px -24px -96px}
   .ca-app{display:flex;flex-direction:column;height:auto;min-height:var(--alto);border:0;border-radius:0;overflow:visible}
   .ca-corpo{flex:1;height:auto;overflow:visible}.ca-corpo.conversas{overflow:visible}
   .ca-nav{order:2;position:sticky;bottom:0;z-index:20;flex-direction:row;gap:0;padding:7px 4px max(7px,env(safe-area-inset-bottom,0px));background:#fff;border:0;border-top:1px solid var(--li)}.ca-nav img,.ca-nav .ca-av{display:none}
@@ -150,3 +159,4 @@ position:relative;color:var(--tx);font:400 15px/1.42 Figtree,"DM Sans",system-ui
   .ca-ajustes{columns:1}.ca-seg{margin-inline:-6px}
   .ca-simular{position:fixed;top:auto;left:12px;right:12px;bottom:84px;width:auto}.ca-toast{bottom:92px;width:max-content}
 }
+@media (max-width:639px){.ca:not(.ca-cheia){margin:-16px -16px -96px}}

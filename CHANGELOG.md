@@ -12,7 +12,8 @@ Formato: data — branch — resumo. Itens mais recentes no topo.
   mensagens curtas em sequência, mensagem programada e retornos por tese (param quando a pessoa responde), proposta
   até virar cliente com contrato e caso, robô por tese com pergunta condicional, **Resultados** e quem só acompanha.
 - Visual claro em todas as telas: menu ao lado no computador e embaixo no celular, listas com linhas finas, estado
-  por ponto e texto, um botão principal por tela. As opções de simular ficam no botão **Teste**.
+  por ponto e texto, um botão principal por tela. As opções de simular ficam no botão **Teste**. O botão flutuante da Bia
+  não aparece nesta tela, para não cobrir o menu e o envio.
 - Só dados inventados, guardados no navegador (`localStorage`). Não lê nem grava no Supabase, não envia
   mensagem e não tem migration. Regras em `src/lib/central`, com testes; a troca para dados reais fica em
   `src/pages/comercial/central/useCentral.ts`.
