@@ -110,7 +110,7 @@ export function numero(texto: string): number | null {
   return m[3] ? n * 1000 : n;
 }
 /** Esconde CPF, cartão, telefone e parecidos antes de qualquer envio à IA. */
-export const mascarar = (t: string) => t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[e-mail]").replace(/\d(?:[\s().\/-]*\d){8,}/g, "[número]");
+export const mascarar = (t: string) => t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[e-mail]").replace(/\d(?:[\s()./-]*\d){8,}/g, "[número]");
 const PROIBIDO = /r\$|\breais\b|https?:|www\.|garant|\bcpf\b|\brg\b|\bsenha\b|\blaudo|\bdocumento|\bdiagn|(tem|tera|teria|possui) (o |esse |este |todo )?direito|direito (garantido|certo)|vai (ganhar|receber|conseguir|dar certo)|com certeza|causa ganha|\b\d+ (dias|meses|anos)\b|desconto/;
 /** Frase da IA que quebra uma trava vira vazio, e a conversa segue só com o texto do escritório. */
 export function acolhidaSegura(texto: unknown): string {
@@ -118,8 +118,12 @@ export function acolhidaSegura(texto: unknown): string {
   const cru = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   return !t || t.length > 220 || t.includes("?") || PROIBIDO.test(cru) ? "" : t;
 }
-const preencher = (c: Contexto, t: string) => t.replace(/\{responsavel\}/g, c.agente.responsavel).replace(/\{agente\}/g, `a ${c.agente.nome}`).trim();
 const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** Troca {responsavel} e {agente}, com maiúscula quando abre a frase. */
+const preencher = (c: Contexto, t: string) => t.replace(/(^|[.!?]\s+)?\{(responsavel|agente)\}/g, (_, antes: string | undefined, campo: string) => {
+  const nome = campo === "responsavel" ? c.agente.responsavel : `a ${c.agente.nome}`;
+  return antes === undefined ? nome : antes + maiuscula(nome);
+}).trim();
 
 /* ---------- andamento ---------- */
 export const atendimentoNovo = (): Atendimento => ({
@@ -167,7 +171,7 @@ export function lerSemIA(c: Contexto, at: Atendimento, texto: string): Leitura {
   return {
     teseId: achadas.length === 1 ? achadas[0].id : null,
     respostas: at.perguntaId ? { [at.perguntaId]: texto.trim() } : {},
-    quer: nao ? "nao" : sim && !texto.includes("?") ? "sim" : "duvida", chamar: null, entendeu: /[a-z0-9]/.test(l), acolhida: "Entendi.",
+    quer: nao ? "nao" : sim && !texto.includes("?") ? "sim" : "duvida", chamar: null, entendeu: /[a-z0-9]/.test(l), acolhida: Object.keys(at.respostas).length % 2 ? "" : "Entendi.",
   };
 }
 

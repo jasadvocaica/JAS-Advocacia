@@ -37,7 +37,7 @@ export function EnsaioAgente({ estado, config, ligacao, comIA }: { estado: Estad
   const passo = (p: Passo) => setAt(avancar(c, at, p));
   const tese = estado.teses.find((t) => t.id === at.teseId);
   const passoAtual = ETAPAS.findIndex(([e]) => e.includes(at.etapa));
-  const comecos = estado.teses.filter((t) => roteiroDe(config.roteiros, t.id).ligado).slice(0, 5);
+  const comecos = estado.teses.filter((t) => roteiroDe(config.roteiros, t.id).ligado).slice(0, 8);
   return <div className="ag-ensaio">
     <div className="ag-ensaio-topo">
       {config.agentes.length > 1 && <select aria-label="Agente do teste" value={agente.id} onChange={(e) => { setAgenteId(e.target.value); zerar(); }}>{config.agentes.map((a) => <option key={a.id} value={a.id}>{a.nome}, {estado.setores.find((s) => s.id === a.setorId)?.nome}</option>)}</select>}
@@ -46,8 +46,17 @@ export function EnsaioAgente({ estado, config, ligacao, comIA }: { estado: Estad
     </div>
     {agente.caminho === "contrato" && <ol className="ag-etapas" aria-label="Andamento">{ETAPAS.map(([, nome], i) => <li key={nome} className={i < passoAtual ? "foi" : i === passoAtual ? "agora" : ""} aria-current={i === passoAtual ? "step" : undefined}>{nome}</li>)}</ol>}
     <div className="ag-ensaio-corpo">
+      <div className="ag-vez" aria-live="polite">
+        {at.toque === "caso" && <AceitarCaso key={`${at.teseId}`} c={c} at={at} passo={passo} />}
+        {at.toque === "contrato" && <div className="ag-toque"><h3>Conferir e liberar o contrato</h3><p>{at.caso?.valor ? reais(at.caso.valor) : ""}{at.caso?.forma ? `${at.caso.valor ? ", " : ""}${at.caso.forma}` : ""}</p>
+          <ul>{roteiroDe(config.roteiros, at.teseId).documentos.map((d, i) => <li key={i}>{d}</li>)}</ul>
+          <button type="button" className="ag-pri" onClick={() => passo({ tipo: "liberar_contrato" })}>Conferi, pode enviar</button>
+          <small>Pediu o seu toque porque {porQuePrecisaDoToque(c, at)[0]}.</small></div>}
+        {at.toque === "assinar" && <div className="ag-toque"><h3>Falta a sua assinatura</h3><p>A pessoa já assinou.</p><button type="button" className="ag-pri" onClick={() => passo({ tipo: "responsavel_assinou" })}>Assinei</button></div>}
+        {at.pessoa && <div className="ag-toque am"><h3>É com você agora</h3><p>{at.pessoa}.</p><button type="button" onClick={() => passo({ tipo: "devolver" })}>Devolver para {agente.nome}</button></div>}
+      </div>
       <section className="ag-conversa" aria-label="Conversa de teste">
-        <header><b>{PESSOA}</b><span className={at.pessoa ? "ag-ponto am" : "ag-ponto on"}>{at.pessoa ? "Com uma pessoa do escritório" : at.toque ? "Esperando você" : `Com ${agente.nome}`}</span></header>
+        <header><b>{PESSOA}</b><span className={at.pessoa || at.toque ? "ag-ponto am" : "ag-ponto on"}>{at.pessoa ? "Com uma pessoa do escritório" : at.toque ? "Esperando você" : `Com ${agente.nome}`}</span></header>
         <div className="ag-falas" aria-live="polite">
           {at.falas.length === 0 && <div className="ag-vazio"><p>Escreva como se fosse a pessoa, ou comece por aqui:</p><div className="ag-chips">
             {comecos.map((t) => <button key={t.id} type="button" onClick={() => void mandar(`Oi, queria saber sobre ${t.nome.toLowerCase().replace("ipva", "IPVA")}`)}>{t.nome}</button>)}</div></div>}
@@ -65,14 +74,7 @@ export function EnsaioAgente({ estado, config, ligacao, comIA }: { estado: Estad
             <button type="submit" className="ag-pri" disabled={!texto.trim() || espera}>Mandar</button></form>
         </footer>
       </section>
-      <aside className="ag-lateral" aria-label="O que chega para você">
-        {at.toque === "caso" && <AceitarCaso key={`${at.teseId}`} c={c} at={at} passo={passo} />}
-        {at.toque === "contrato" && <div className="ag-toque"><h3>Conferir e liberar o contrato</h3><p>{at.caso?.valor ? reais(at.caso.valor) : ""}{at.caso?.forma ? `${at.caso.valor ? ", " : ""}${at.caso.forma}` : ""}</p>
-          <ul>{roteiroDe(config.roteiros, at.teseId).documentos.map((d, i) => <li key={i}>{d}</li>)}</ul>
-          <button type="button" className="ag-pri" onClick={() => passo({ tipo: "liberar_contrato" })}>Conferi, pode enviar</button>
-          <small>Pediu o seu toque porque {porQuePrecisaDoToque(c, at)[0]}.</small></div>}
-        {at.toque === "assinar" && <div className="ag-toque"><h3>Falta a sua assinatura</h3><p>A pessoa já assinou.</p><button type="button" className="ag-pri" onClick={() => passo({ tipo: "responsavel_assinou" })}>Assinei</button></div>}
-        {at.pessoa && <div className="ag-toque am"><h3>É com você agora</h3><p>{at.pessoa}.</p><button type="button" onClick={() => passo({ tipo: "devolver" })}>Devolver para {agente.nome}</button></div>}
+      <aside className="ag-lateral" aria-label="Ficha do teste">
         <h3>Ficha</h3>
         {!tese ? <p className="ag-nota">Vai se preenchendo durante a conversa.</p> : <dl><div><dt>Assunto</dt><dd>{tese.nome}</dd></div>
           {perguntasDaPessoa(tese, at.respostas).map((p) => <div key={p.id}><dt>{p.texto}</dt><dd className={at.respostas[p.id] ? "" : "falta"}>{at.respostas[p.id] ?? "Falta"}</dd></div>)}

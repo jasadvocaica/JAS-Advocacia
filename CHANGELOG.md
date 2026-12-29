@@ -2,6 +2,13 @@
 
 Formato: data — branch — resumo. Itens mais recentes no topo.
 
+## 2026-12-29 — `claude/agente-ia` — Agentes de atendimento (modo de teste)
+### Adicionado
+- Parte **Agentes** na central: uma agente por setor e um roteiro por tese (perguntas, sinais de alerta, honorários e
+  documentos), quem libera o contrato, quando chama uma pessoa, modelo, limite de gasto e teste de ponta a ponta com pessoa inventada.
+- Função `agente-atendimento` pronta para a chave da OpenAI, só para ensaio da gestora, e migration aditiva
+  `20261229150000` (configuração com histórico e gasto). **Nada publicado nem aplicado.** Ver `docs/AGENTE_ATENDIMENTO.md`.
+
 ## 2026-12-28 — `claude/central-atendimento` — Central de atendimento (modo de teste)
 ### Adicionado
 - Tela **Central (teste)** em Comercial (`/comercial/central-teste`, só gestora): conversas por situação

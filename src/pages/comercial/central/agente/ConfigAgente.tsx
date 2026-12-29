@@ -15,9 +15,9 @@ export function ConfigAgente({ estado, config, mudar, setorId, setSetorId, criar
   const m = (p: Partial<Agente>) => mudar((c) => ({ ...c, agentes: c.agentes.map((x) => (x.id === a!.id ? { ...x, ...p } : x)) }));
   const g = (id: string, p: Partial<Gatilho>) => m({ gatilhos: a!.gatilhos.map((x) => (x.id === id ? { ...x, ...p } : x)) });
   return <div className="ag-duas">
-    <nav className="ag-menu" aria-label="Setores">
+    <nav className="ag-menu" aria-label="Setores"><div className="ag-opcoes">
       {estado.setores.map((s) => { const x = config.agentes.find((y) => y.setorId === s.id); return <button key={s.id} type="button" aria-current={s.id === setor.id ? "true" : undefined} onClick={() => setSetorId(s.id)}>
-        <b>{s.nome}</b><span className={x?.ligado ? "ag-ponto on" : "ag-ponto"}>{x ? `${x.nome}, ${x.ligado ? "ligada" : "desligada"}` : "Sem agente"}</span></button>; })}
+        <b>{s.nome}</b><span className={x?.ligado ? "ag-ponto on" : "ag-ponto"}>{x ? `${x.nome}, ${x.ligado ? "ligada" : "desligada"}` : "Sem agente"}</span></button>; })}</div>
       <Criar rotulo="Novo setor" criar={criarSetor} />
     </nav>
     {!a ? <div className="ag-vazio"><h3>{setor.nome} ainda não tem agente</h3><p>Ela começa desligada, só para entender o pedido e passar para a equipe.</p>

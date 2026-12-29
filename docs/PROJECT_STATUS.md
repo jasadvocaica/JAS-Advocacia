@@ -1,8 +1,11 @@
 # Situação do projeto — Juris One
 
-Última atualização: 28/12/2026 (Claude Code, branch `claude/central-atendimento`).
+Última atualização: 29/12/2026 (Claude Code, branch `claude/agente-ia`).
 
 ## Em andamento
+- 29/12: **Agentes de atendimento em modo de teste** no branch `claude/agente-ia`, em cima da central. Função, migration
+  e telas prontas, sem chave, sem envio e sem publicar. Merge, migration e função só com o sim da gestora.
+  O que falta para uso real está em `docs/AGENTE_ATENDIMENTO.md`.
 - 28/12: **Central de atendimento em modo de teste** no branch `claude/central-atendimento`, com dados
   inventados, sem banco e sem envio. Validado: tsc, 898 testes, SQL e build. Merge só depois do sim da
   gestora. Para uso real faltam: tabelas de setores/passagens/teses, API oficial do WhatsApp e robô de verdade.

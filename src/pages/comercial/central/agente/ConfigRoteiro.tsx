@@ -21,9 +21,9 @@ export function ConfigRoteiro({ estado, agir, config, mudar, teseId, setTeseId }
   };
   const impede = tese ? motivoParaNaoApagar(estado, "tese", tese.id) : null;
   return <div className="ag-duas">
-    <nav className="ag-menu" aria-label="Teses">
+    <nav className="ag-menu" aria-label="Teses"><div className="ag-opcoes">
       {estado.teses.map((t) => { const x = roteiroDe(config.roteiros, t.id); return <button key={t.id} type="button" aria-current={t.id === tese?.id ? "true" : undefined} onClick={() => setTeseId(t.id)}>
-        <b>{t.nome}</b><span className={x.ligado ? "ag-ponto on" : "ag-ponto"}>{!x.ligado ? "Desligada" : x.honorarios === "tabela" ? "Valor na tabela" : "Você define o valor"}</span></button>; })}
+        <b>{t.nome}</b><span className={x.ligado ? "ag-ponto on" : "ag-ponto"}>{!x.ligado ? "Desligada" : x.honorarios === "tabela" ? "Valor na tabela" : "Você define o valor"}</span></button>; })}</div>
       <Criar rotulo="Nova tese" criar={criarTese} />
     </nav>
     {tese && <div className="ag-corpo" key={tese.id}>
