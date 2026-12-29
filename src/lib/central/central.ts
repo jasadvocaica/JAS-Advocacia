@@ -411,10 +411,34 @@ export function tempoCurto(ms: number): string {
 
 export const quando = (t: number) => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-export function linhaDeTempo(estado: EstadoCentral, c: Conversa, s: Situacao, agora: number): string {
-  if (s === "encerrada") return c.encerrada!.motivo;
-  if (s === "esperando" && !c.proximo) return `Mensagem sai ${quando(ativas(c)[0].em)}`;
-  if ((s === "chamar" || s === "esperando") && c.proximo) return `${c.proximo.em < agora ? "Era para " : "Volta "}${quando(c.proximo.em)}`;
-  const desde = esperandoDesde(c) ?? c.passagem?.em;
-  return desde ? `Espera há ${tempoCurto(agora - desde)}` : "";
+export const iniciais = (nome: string) => {
+  const p = nome.replace(/\(.*\)/, "").trim().split(/\s+/);
+  return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
+};
+const hora = (t: number) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const diasEntre = (a: number, b: number) => Math.round((diaAs(b, 0, 0) - diaAs(a, 0, 0)) / DIA);
+/** Dia em palavras, perto de hoje: hoje, amanhã, quinta, 05/01. */
+export function dia(t: number, agora: number): string {
+  const n = diasEntre(agora, t);
+  if (n === 0) return "Hoje";
+  if (n === 1) return "Amanhã";
+  if (n === -1) return "Ontem";
+  if (n > 1 && n < 7) { const s = new Date(t).toLocaleDateString("pt-BR", { weekday: "long" }).split("-")[0]; return s[0].toUpperCase() + s.slice(1); }
+  return new Date(t).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+}
+export const diaHora = (t: number, agora: number) => `${dia(t, agora)}, ${hora(t)}`;
+export const horaCurta = (t: number, agora: number) => (diasEntre(agora, t) === 0 ? hora(t) : dia(t, agora).toLowerCase());
+
+export type Tom = "ruim" | "agora" | "aviso" | "calmo";
+/** A situação em poucas palavras, com a cor do ponto. */
+export function estadoCurto(e: EstadoCentral, c: Conversa, agora: number): { tom: Tom; texto: string } {
+  const s = situacao(e, c, agora);
+  const espera = tempoCurto(agora - (esperandoDesde(c) ?? c.passagem?.em ?? agora));
+  if (s === "sem_retorno") return { tom: "ruim", texto: `Sem retorno há ${espera}` };
+  if (s === "responder") return { tom: "agora", texto: espera === "agora" ? "Chegou agora" : `Espera há ${espera}` };
+  if (s === "chamar") return { tom: "aviso", texto: `${c.proximo!.em < agora ? "Era para" : "Chamar"} ${diaHora(c.proximo!.em, agora).toLowerCase()}` };
+  if (s === "sem_proximo") return { tom: "aviso", texto: "Sem próximo contato" };
+  if (s === "encerrada") return { tom: "calmo", texto: c.encerrada!.motivo };
+  if (c.proposta?.situacao === "enviada" && agora - c.proposta.em >= e.diasPropostaParada * DIA) return { tom: "aviso", texto: "Proposta sem resposta" };
+  return { tom: "calmo", texto: "Esperando a pessoa" };
 }

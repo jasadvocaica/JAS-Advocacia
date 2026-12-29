@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { motivoParaNaoApagar, mover, novoId } from "@/lib/central/central";
 import type { EstadoCentral, Pergunta, Tese } from "@/lib/central/tipos";
 import type { Agir } from "./useCentral";
 
 type Chave = "setores" | "pessoas" | "etapas" | "etiquetas" | "teses" | "prontas" | "motivos" | "arquivos";
 type Parte = "robo" | "mensagens" | "equipe" | "funil";
-const PARTES: [Parte, string][] = [["robo", "Robô e teses"], ["mensagens", "Mensagens"], ["equipe", "Setores e equipe"], ["funil", "Funil e etiquetas"]];
+const PARTES: [Parte, string][] = [["robo", "Robô"], ["mensagens", "Mensagens"], ["equipe", "Equipe"], ["funil", "Etapas"]];
 type ComId = { id: string };
 
 function Apagar({ nome, impede, apagar }: { nome: string; impede: string | null; apagar: () => void }) {
@@ -13,7 +14,7 @@ function Apagar({ nome, impede, apagar }: { nome: string; impede: string | null;
   const [motivo, setMotivo] = useState("");
   useEffect(() => { if (!certeza) return; const t = setTimeout(() => setCerteza(false), 5000); return () => clearTimeout(t); }, [certeza]);
   return <>
-    <button type="button" className={`ca-apagar${certeza ? " certeza" : ""}`} aria-label={`Apagar ${nome}`} onClick={() => { if (impede) { setMotivo(impede); return; } if (certeza) apagar(); else setCerteza(true); }}>{certeza ? "Apagar mesmo?" : "Apagar"}</button>
+    <button type="button" className={`ca-apagar${certeza ? " certeza" : ""}`} aria-label={`Apagar ${nome}`} onClick={() => { if (impede) { setMotivo(impede); return; } if (certeza) apagar(); else setCerteza(true); }}>{certeza ? "Apagar?" : <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />}</button>
     {motivo && <p className="ca-motivo" role="status">{motivo}</p>}
   </>;
 }
@@ -66,8 +67,8 @@ export function Ajustes({ estado: e, agir }: { estado: EstadoCentral; agir: Agir
   const criar = (k: Chave, dados: object) => mudar((x) => { const [y, id] = novoId(x, k); return { ...y, [k]: [...(y[k] as ComId[]), { id, ...dados }] }; });
   const ordem = (k: Chave, i: number, d: number) => mudar((x) => ({ ...x, [k]: mover(x[k] as ComId[], i, i + d) }));
   const setas = (k: Chave, i: number, n: number, nome: string) => <span className="ca-setas">
-    <button type="button" disabled={i === 0} aria-label={`Subir ${nome}`} onClick={() => ordem(k, i, -1)}>↑</button>
-    <button type="button" disabled={i === n - 1} aria-label={`Descer ${nome}`} onClick={() => ordem(k, i, 1)}>↓</button></span>;
+    <button type="button" disabled={i === 0} aria-label={`Subir ${nome}`} onClick={() => ordem(k, i, -1)}><ArrowUp size={18} strokeWidth={1.8} aria-hidden="true" /></button>
+    <button type="button" disabled={i === n - 1} aria-label={`Descer ${nome}`} onClick={() => ordem(k, i, 1)}><ArrowDown size={18} strokeWidth={1.8} aria-hidden="true" /></button></span>;
   const tese = e.teses.find((t) => t.id === teseId) ?? e.teses[0];
   const perguntas = (f: (p: Pergunta[]) => Pergunta[]) => tese && mudar((x) => ({ ...x, teses: x.teses.map((t) => (t.id === tese.id ? { ...t, perguntas: f(t.perguntas) } : t)) }));
   const daTese = (f: (t: Tese) => Tese) => tese && mudar((x) => ({ ...x, teses: x.teses.map((t) => (t.id === tese.id ? f(t) : t)) }));
@@ -76,12 +77,12 @@ export function Ajustes({ estado: e, agir }: { estado: EstadoCentral; agir: Agir
 
   return (
     <div>
-      <div className="ca-linha ca-partes" role="group" aria-label="Partes dos ajustes">
-        {PARTES.map(([id, nome]) => <button key={id} type="button" className="ca-etq" aria-pressed={parte === id} onClick={() => setParte(id)}>{nome}</button>)}
+      <div className="ca-seg" role="group" aria-label="Partes dos ajustes">
+        {PARTES.map(([id, nome]) => <button key={id} type="button" aria-pressed={parte === id} onClick={() => setParte(id)}>{nome}</button>)}
       </div>
       <div className="ca-ajustes" key={parte}>
       {parte === "robo" && <>
-      <Bloco titulo="Teses e perguntas" ajuda="O robô usa estas perguntas, nesta ordem, para escrever os rascunhos.">
+      <Bloco titulo="Teses e perguntas" ajuda="O robô usa estas perguntas, nesta ordem.">
         <select id="ca-aj-tese" aria-label="Tese para editar" value={tese?.id ?? ""} onChange={(ev) => setTeseId(ev.target.value)}>{e.teses.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>
         {tese && <div key={tese.id}>
           <div className="ca-reg"><input id="ca-t-nome" aria-label="Nome da tese" value={tese.nome} onChange={(ev) => item("teses", tese.id, { nome: ev.target.value })} />
@@ -91,8 +92,8 @@ export function Ajustes({ estado: e, agir }: { estado: EstadoCentral; agir: Agir
           <h3>Perguntas, na ordem</h3>
           {tese.perguntas.map((p, i) => <div key={p.id} className="ca-reg ca-perg">
             <textarea id={`ca-tp-${p.id}`} rows={2} aria-label={`Pergunta ${i + 1}`} value={p.texto} onChange={(ev) => perguntas((l) => l.map((x) => (x.id === p.id ? { ...x, texto: ev.target.value } : x)))} />
-            <span className="ca-setas"><button type="button" disabled={i === 0} aria-label={`Subir pergunta ${i + 1}`} onClick={() => perguntas((l) => mover(l, i, i - 1))}>↑</button>
-              <button type="button" disabled={i === tese.perguntas.length - 1} aria-label={`Descer pergunta ${i + 1}`} onClick={() => perguntas((l) => mover(l, i, i + 1))}>↓</button></span>
+            <span className="ca-setas"><button type="button" disabled={i === 0} aria-label={`Subir pergunta ${i + 1}`} onClick={() => perguntas((l) => mover(l, i, i - 1))}><ArrowUp size={18} strokeWidth={1.8} aria-hidden="true" /></button>
+              <button type="button" disabled={i === tese.perguntas.length - 1} aria-label={`Descer pergunta ${i + 1}`} onClick={() => perguntas((l) => mover(l, i, i + 1))}><ArrowDown size={18} strokeWidth={1.8} aria-hidden="true" /></button></span>
             <Apagar nome={`pergunta ${i + 1}`} impede={null} apagar={() => perguntas((l) => l.filter((x) => x.id !== p.id).map((x) => (x.se?.perguntaId === p.id ? { ...x, se: undefined } : x)))} />
             {i > 0 && <Condicao p={p} antes={tese.perguntas.slice(0, i)} mudar={(se) => perguntas((l) => l.map((x) => (x.id === p.id ? { ...x, se } : x)))} />}
           </div>)}
@@ -110,9 +111,8 @@ export function Ajustes({ estado: e, agir }: { estado: EstadoCentral; agir: Agir
         </div>}
         <Novo rotulo="Nova tese" criar={(nome) => { setTeseId(`teses-${e.contador + 1}`); criar("teses", { nome, palavras: "", robo: true, perguntas: [], documentos: [], retornos: [] }); }} />
       </Bloco>
-      <Bloco titulo="Robô" ajuda="Neste teste ele é simulado: segue regras simples, sem inteligência artificial.">
-        <ul className="ca-regras"><li>Faz uma pergunta por vez.</li><li>Não fala de honorários nem diz se a pessoa tem direito.</li><li>Não responde quem já é cliente.</li><li>Só escreve rascunho. Quem envia é você.</li></ul>
-        <label className="ca-check"><input id="ca-rb-rasc" type="checkbox" checked={e.robo.rascunhos} onChange={(ev) => robo({ rascunhos: ev.target.checked })} />Escrever rascunhos para eu aprovar</label>
+      <Bloco titulo="Robô" ajuda="Faz uma pergunta por vez, não fala de honorários nem de direito e só escreve sugestão. Quem envia é você.">
+        <label className="ca-check"><input id="ca-rb-rasc" type="checkbox" checked={e.robo.rascunhos} onChange={(ev) => robo({ rascunhos: ev.target.checked })} />Escrever sugestões para eu aprovar</label>
         <label className="ca-check"><input id="ca-rb-audio" type="checkbox" checked={e.robo.pararNoAudio} onChange={(ev) => robo({ pararNoAudio: ev.target.checked })} />Parar no primeiro áudio</label>
         <label className="ca-check"><input id="ca-rb-bv" type="checkbox" checked={e.robo.boasVindas} onChange={(ev) => robo({ boasVindas: ev.target.checked })} />Dar as boas-vindas sozinho</label>
         <label className="ca-campo">Boas-vindas<textarea id="ca-rb-tbv" rows={2} value={e.robo.textoBoasVindas} onChange={(ev) => robo({ textoBoasVindas: ev.target.value })} /></label>
@@ -137,7 +137,7 @@ export function Ajustes({ estado: e, agir }: { estado: EstadoCentral; agir: Agir
         <label className="ca-check ca-dias">Voltar em quem não respondeu depois de<input id="ca-dias" type="number" min={1} max={60} value={e.diasParaRetomar} onChange={(ev) => { const n = Math.min(60, Math.max(1, Number(ev.target.value) || 1)); mudar((x) => ({ ...x, diasParaRetomar: n })); }} />dias</label>
         <label className="ca-check ca-dias">Lembrar de proposta sem resposta depois de<input id="ca-dias-prop" type="number" min={1} max={60} value={e.diasPropostaParada} onChange={(ev) => { const n = Math.min(60, Math.max(1, Number(ev.target.value) || 1)); mudar((x) => ({ ...x, diasPropostaParada: n })); }} />dias</label>
       </Bloco>
-      <Bloco titulo="Arquivos do escritório" ajuda="Os nomes aparecem em “Mais”, dentro da conversa. No teste, são só nomes.">
+      <Bloco titulo="Arquivos do escritório" ajuda="Aparecem no botão + da conversa.">
         {e.arquivos.map((x) => <div key={x.id} className="ca-reg">
           <input id={`ca-arquivos-${x.id}`} aria-label="Arquivo" value={x.nome} onChange={(ev) => item("arquivos", x.id, { nome: ev.target.value })} />
           <Apagar nome={x.nome} impede={null} apagar={() => tirar("arquivos", x.id)} />
