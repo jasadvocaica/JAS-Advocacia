@@ -2,6 +2,22 @@
 
 Formato: data — branch — resumo. Itens mais recentes no topo.
 
+## 2026-12-28 — `claude/central-atendimento` — Central de atendimento (modo de teste)
+### Adicionado
+- Tela **Central (teste)** em Comercial (`/comercial/central-teste`, só gestora): conversas por situação
+  (sem retorno, para responder, para chamar, sem próximo contato), setores com prazo próprio, passar com
+  "Assumir", ficha ao lado, etiquetas, notas, próximo contato, funil, respostas prontas e robô simulado que
+  só escreve rascunho. Setores, teses, perguntas, etapas, etiquetas, respostas e robô são editados na tela.
+- Segunda volta: tela **Hoje**, áudio com transcrição, foto e documento com lista por tese, busca na conversa,
+  mensagens curtas em sequência, mensagem programada e retornos por tese (param quando a pessoa responde), proposta
+  até virar cliente com contrato e caso, robô por tese com pergunta condicional, **Resultados** e quem só acompanha.
+- Visual claro em todas as telas: menu ao lado no computador e embaixo no celular, listas com linhas finas, estado
+  por ponto e texto, um botão principal por tela. As opções de simular ficam no botão **Teste**. O botão flutuante da Bia
+  não aparece nesta tela, para não cobrir o menu e o envio.
+- Só dados inventados, guardados no navegador (`localStorage`). Não lê nem grava no Supabase, não envia
+  mensagem e não tem migration. Regras em `src/lib/central`, com testes; a troca para dados reais fica em
+  `src/pages/comercial/central/useCentral.ts`.
+
 ## 2026-12-06 — `claude/nifty-hopper-r21jce` — Melhorias para o mutirão
 ### Adicionado
 - Card **Meus casos para acompanhar** no "Meu dia" e no Painel operacional (vencidos e próximos 3 dias).
