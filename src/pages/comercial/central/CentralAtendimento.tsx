@@ -9,6 +9,9 @@ import { PainelFicha } from "./PainelFicha";
 import { Ajustes } from "./Ajustes";
 import { Hoje } from "./Hoje";
 import { Resultados } from "./Resultados";
+import { Agentes } from "./agente/Agentes";
+import type { LigacaoAgente } from "./agente/ligacao";
+import type { PrepararAgentes } from "./agente/useAgentes";
 import { TITULO } from "./titulos";
 import "./central.css";
 
@@ -26,9 +29,9 @@ function useCelular() {
   return sim;
 }
 
-type Aba = "hoje" | "conversas" | "funil" | "resultados" | "ajustes";
+type Aba = "hoje" | "conversas" | "funil" | "resultados" | "agentes" | "ajustes";
 
-export default function CentralAtendimento({ preparar }: { preparar?: (e: EstadoCentral) => EstadoCentral }) {
+export default function CentralAtendimento({ preparar, prepararAgentes, ligacao }: { preparar?: (e: EstadoCentral) => EstadoCentral; prepararAgentes?: PrepararAgentes; ligacao?: LigacaoAgente }) {
   const { estado, agora, agir, recomecar } = useCentral(preparar);
   const [aba, setAba] = useState<Aba>("hoje");
   const [abertaId, setAbertaId] = useState<string | null>(null);
@@ -80,7 +83,7 @@ export default function CentralAtendimento({ preparar }: { preparar?: (e: Estado
           </select>
         </label>
         <nav aria-label="Partes da central">
-          {([["hoje", "Hoje"], ["conversas", "Conversas"], ["funil", "Funil"], ["resultados", "Resultados"], ["ajustes", "Ajustes"]] as [Aba, string][]).map(([id, nome]) => (
+          {([["hoje", "Hoje"], ["conversas", "Conversas"], ["funil", "Funil"], ["resultados", "Resultados"], ["agentes", "Agentes"], ["ajustes", "Ajustes"]] as [Aba, string][]).map(([id, nome]) => (
             <button key={id} type="button" aria-current={aba === id ? "page" : undefined} onClick={() => { setAba(id); if (id !== "conversas") setAbertaId(null); }}>{nome}</button>
           ))}
         </nav>
@@ -96,6 +99,9 @@ export default function CentralAtendimento({ preparar }: { preparar?: (e: Estado
         </div>
       )}
       {aba === "funil" && <Funil estado={estado} agora={agora} agir={agir} abrir={abrir} />}
+      {aba === "agentes" && (eu(estado).gestora
+        ? <Agentes estado={estado} agir={agir} ligacao={ligacao} preparar={prepararAgentes} />
+        : <div className="ca-vazio"><p>Só a gestora configura as agentes.</p><p>Troque em “Ver como” para voltar.</p></div>)}
       {aba === "ajustes" && (eu(estado).gestora
         ? <Ajustes estado={estado} agir={agir} />
         : <div className="ca-vazio"><p>Só a gestora muda os ajustes.</p><p>Troque em “Ver como” para voltar.</p></div>)}
