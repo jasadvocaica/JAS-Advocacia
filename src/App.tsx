@@ -58,6 +58,7 @@ const ProcessoDetalhe = lazy(() => import("@/pages/processos/ProcessoDetalhe"));
 const Controladoria = lazy(() => import("@/pages/controladoria/Controladoria"));
 const PreProcessual = lazy(() => import("@/pages/pre-processual/PreProcessual"));
 const EscritorioEmDia = lazy(() => import("@/pages/mutirao/EscritorioEmDia"));
+const PedidosInss = lazy(() => import("@/pages/processos/PedidosInss"));
 const AudienciasPericias = lazy(() => import("@/pages/controladoria/AudienciasPericias"));
 const ControladoriaPerformance = lazy(() => import("@/pages/controladoria/Performance"));
 const FluxosList = lazy(() => import("@/pages/fluxos/FluxosList"));
@@ -348,6 +349,7 @@ const AppRoutes = () => {
         <Route path="/controladoria" element={<ProtectedRoute requireModulo="controladoria"><Controladoria /></ProtectedRoute>} />
         <Route path="/controladoria/performance" element={<ProtectedRoute requireModulo="controladoria"><ControladoriaPerformance /></ProtectedRoute>} />
         <Route path="/agenda" element={<Agenda />} />
+        <Route path="/inss" element={<ProtectedRoute requireModulo="processos"><PedidosInss /></ProtectedRoute>} />
         <Route path="/audiencias" element={<ProtectedRoute requireModulo="controladoria"><AudienciasPericias /></ProtectedRoute>} />
         <Route path="/diligencias" element={<Diligencias />} />
         <Route path="/fluxos" element={<ProtectedRoute requireModulo="controladoria"><FluxosList /></ProtectedRoute>} />

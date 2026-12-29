@@ -517,7 +517,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
 
         <div className="grid gap-5 py-2">
           {/* Fluxo como modelo (apenas em criação) */}
-          {!isEdit && prefill?.origem !== "djen" && fluxos.length > 0 && (
+          {!isEdit && prefill?.origem !== "pje_publicacao" && fluxos.length > 0 && (
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-primary" />
