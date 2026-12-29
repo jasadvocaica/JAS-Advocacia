@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import * as XLSX from "xlsx";
+import { baixarArquivo, gerarPlanilha } from "@/lib/planilha";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -157,9 +157,7 @@ export default function RepassesPorParceiro() {
 
   const periodoLabel = `${formatDate(dataInicio)} a ${formatDate(dataFim)}`;
 
-  const exportarXLSX = () => {
-    const wb = XLSX.utils.book_new();
-
+  const exportarXLSX = async () => {
     // Aba 1: resumo por parceiro
     const resumoSheet = [
       ["Resumo de repasses por parceiro"],
@@ -180,9 +178,6 @@ export default function RepassesPorParceiro() {
       [],
       ["TOTAIS", totaisGerais.qtd, "", "", totaisGerais.pendente, totaisGerais.pago, totaisGerais.geral],
     ];
-    const ws1 = XLSX.utils.aoa_to_sheet(resumoSheet);
-    ws1["!cols"] = [{ wch: 32 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 16 }, { wch: 16 }, { wch: 16 }];
-    XLSX.utils.book_append_sheet(wb, ws1, "Resumo por parceiro");
 
     // Aba 2: detalhamento
     const detalheSheet = [
@@ -199,11 +194,11 @@ export default function RepassesPorParceiro() {
         r.data_repasse ?? "",
       ]),
     ];
-    const ws2 = XLSX.utils.aoa_to_sheet(detalheSheet);
-    ws2["!cols"] = [{ wch: 28 }, { wch: 28 }, { wch: 24 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
-    XLSX.utils.book_append_sheet(wb, ws2, "Detalhamento");
-
-    XLSX.writeFile(wb, `repasses-por-parceiro-${dataInicio}-a-${dataFim}.xlsx`);
+    const planilha = await gerarPlanilha([
+      { nome: "Resumo por parceiro", linhas: resumoSheet, larguras: [32, 12, 14, 12, 16, 16, 16] },
+      { nome: "Detalhamento", linhas: detalheSheet, larguras: [28, 28, 24, 14, 12, 18, 12, 12, 12] },
+    ]);
+    baixarArquivo(planilha, `repasses-por-parceiro-${dataInicio}-a-${dataFim}.xlsx`);
     toast.success("Planilha exportada");
   };
 

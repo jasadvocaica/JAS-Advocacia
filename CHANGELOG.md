@@ -9,6 +9,9 @@ Formato: data — branch — resumo. Itens mais recentes no topo.
 - Prazo já lançado não é recalculado ao abrir. A Controladoria mostra os que merecem revisão, sem alterar nada.
 - Tela **Audiências e perícias** (`/audiencias`), com horário no formulário, o que falta em cada evento e lembrete para copiar.
 - Feriados locais em Configurações > Controladoria (tabela `feriados`, que já existia).
+### Planilhas
+- Sai a biblioteca `xlsx` (falhas GHSA-4r6h-8v6p-xvw6 e GHSA-5pgg-2g8v-p4x9, sem correção no npm). Leitura e escrita agora em
+  `src/lib/planilha.ts`, com limite de tamanho. A importação envia CSV ao servidor. O formato antigo `.xls` pede para salvar como `.xlsx`.
 
 ## 2026-12-29 — `claude/agente-ia` — Agentes de atendimento (modo de teste)
 ### Adicionado

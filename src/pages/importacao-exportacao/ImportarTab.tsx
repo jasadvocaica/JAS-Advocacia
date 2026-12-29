@@ -28,14 +28,14 @@ export function ImportarTab() {
           titulo="Processos via CSV"
           descricao="Carregue uma planilha com lista de processos (CNJ, NB, área, cliente)."
           onImportar={() => setOpenCsv("processos")}
-          onModelo={() => downloadBlob(gerarModeloProcessos(), "modelo-processos.xlsx")}
+          onModelo={() => void gerarModeloProcessos().then((b) => downloadBlob(b, "modelo-processos.xlsx"))}
         />
         <CardImportar
           icon={FileSpreadsheet}
           titulo="Clientes via CSV"
           descricao="Carregue uma planilha com clientes (nome, CPF, contato, endereço)."
           onImportar={() => setOpenCsv("clientes")}
-          onModelo={() => downloadBlob(gerarModeloClientes(), "modelo-clientes.xlsx")}
+          onModelo={() => void gerarModeloClientes().then((b) => downloadBlob(b, "modelo-clientes.xlsx"))}
         />
         <CardImportar
           icon={FileText}

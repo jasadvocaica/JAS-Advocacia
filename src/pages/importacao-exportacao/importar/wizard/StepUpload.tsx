@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Upload, FileSpreadsheet, AlertCircle, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { lerArquivoTabular, type ParsedFile } from "../csv-parser";
+import { lerArquivoTabular, paraCsv, type ParsedFile } from "../csv-parser";
 import { gerarModeloProcessos, gerarModeloClientes } from "../../modelos-planilha";
 
 interface Props {
@@ -30,7 +30,8 @@ export function StepUpload({ modulo, onArquivoLido }: Props) {
         setErro("Nenhuma linha de dados encontrada no arquivo.");
         return;
       }
-      onArquivoLido(parsed, file);
+      // O servidor recebe sempre CSV: assim ele nunca precisa abrir uma planilha enviada por outra pessoa.
+      onArquivoLido(parsed, paraCsv(parsed));
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro ao ler arquivo");
     } finally {
@@ -38,8 +39,8 @@ export function StepUpload({ modulo, onArquivoLido }: Props) {
     }
   };
 
-  const baixarModelo = () => {
-    const blob = modulo === "processos" ? gerarModeloProcessos() : gerarModeloClientes();
+  const baixarModelo = async () => {
+    const blob = await (modulo === "processos" ? gerarModeloProcessos() : gerarModeloClientes());
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -92,7 +93,7 @@ export function StepUpload({ modulo, onArquivoLido }: Props) {
           <input
             ref={inputRef}
             type="file"
-            accept=".csv,.xlsx,.xls"
+            accept=".csv,.xlsx"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
