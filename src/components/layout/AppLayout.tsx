@@ -65,6 +65,7 @@ const NAV: NavItem[] = [
   { grupo: "Produção jurídica", to: "/diligencias", label: "Diligências", icon: Scale },
 
   { grupo: "Comercial", to: "/comercial", label: "Atendimento comercial", icon: MessageCircle },
+  { grupo: "Comercial", to: "/comercial/central-teste", label: "Central (teste)", icon: MessageCircle, gestorOnly: true },
   { grupo: "Comercial", to: "/comercial/contratacoes", label: "Contratações", icon: Handshake },
   { grupo: "Comercial", to: "/comercial/modelos", label: "Modelos e regras", icon: FileText, gestorOnly: true },
 

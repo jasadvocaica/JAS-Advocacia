@@ -37,6 +37,7 @@ const ComercialCRM = lazy(() => import("@/pages/comercial/ComercialCRM"));
 const ComercialAutomacoes = lazy(() => import("@/pages/comercial/ComercialAutomacoes"));
 const ComercialCampanhas = lazy(() => import("@/pages/comercial/ComercialCampanhas"));
 const ComercialConexoes = lazy(() => import("@/pages/comercial/ComercialConexoes"));
+const CentralAtendimento = lazy(() => import("./pages/comercial/central/CentralAtendimento"));
 const Marketing = lazy(() => import("@/pages/marketing/Marketing"));
 const DemandasComerciais = lazy(() => import("@/pages/marketing/DemandasComerciais"));
 const CatalogoJuridico = lazy(() => import("@/pages/marketing/CatalogoJuridico"));
@@ -321,6 +322,7 @@ const AppRoutes = () => {
         <Route path="/comercial/automacoes" element={<ComercialRoute><ComercialAutomacoes /></ComercialRoute>} />
         <Route path="/comercial/campanhas" element={<ComercialRoute><ComercialCampanhas /></ComercialRoute>} />
         <Route path="/comercial/conexoes" element={<ComercialRoute requireGestor><ComercialConexoes /></ComercialRoute>} />
+        <Route path="/comercial/central-teste" element={<ComercialRoute requireGestor><CentralAtendimento /></ComercialRoute>} />
         <Route path="/painel-producao" element={<ProtectedRoute><PainelProducao /></ProtectedRoute>} />
         <Route path="/mural-avisos" element={<ProtectedRoute><MuralAvisos /></ProtectedRoute>} />
         <Route path="/ponto" element={<ProtectedRoute><MeuPonto /></ProtectedRoute>} />

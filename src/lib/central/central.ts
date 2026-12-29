@@ -1,0 +1,291 @@
+import type { Conversa, EstadoCentral, Mensagem, Situacao, Tese } from "./tipos";
+import { reagirAMensagem } from "./robo";
+
+const MIN = 60_000;
+const DIA = 24 * 60 * MIN;
+
+export type Acao =
+  | { tipo: "enviar"; id: string; texto: string }
+  | { tipo: "receber"; id: string; texto: string; audio?: boolean }
+  | { tipo: "aprovar_rascunho"; id: string; texto: string }
+  | { tipo: "descartar_rascunho"; id: string }
+  | { tipo: "lida"; id: string }
+  | { tipo: "passar"; id: string; setorId: string; pessoaId: string | null; recado: string }
+  | { tipo: "assumir"; id: string }
+  | { tipo: "etapa"; id: string; etapaId: string }
+  | { tipo: "etiqueta"; id: string; etiquetaId: string }
+  | { tipo: "tese"; id: string; teseId: string | null }
+  | { tipo: "resposta"; id: string; perguntaId: string; texto: string }
+  | { tipo: "proximo"; id: string; texto: string; em: number }
+  | { tipo: "sem_proximo"; id: string }
+  | { tipo: "nota"; id: string; texto: string }
+  | { tipo: "encerrar"; id: string; motivo: string }
+  | { tipo: "reabrir"; id: string }
+  | { tipo: "virar_cliente"; id: string }
+  | { tipo: "nova_conversa"; nome: string; texto: string; origem: string; audio?: boolean }
+  | { tipo: "ver_como"; pessoaId: string }
+  | { tipo: "adiantar"; ms: number }
+  | { tipo: "ajustar"; mudar: (e: EstadoCentral) => EstadoCentral }
+  | { tipo: "trocar_tudo"; estado: EstadoCentral };
+
+export const eu = (e: EstadoCentral) => e.pessoas.find((p) => p.id === e.euId) ?? e.pessoas[0];
+export const nomePessoa = (e: EstadoCentral, id: string | null) => e.pessoas.find((p) => p.id === id)?.nome ?? "Ninguém";
+export const nomeSetor = (e: EstadoCentral, id: string | null) => e.setores.find((s) => s.id === id)?.nome ?? "Sem setor";
+export const teseDa = (e: EstadoCentral, c: Conversa): Tese | null => e.teses.find((t) => t.id === c.teseId) ?? null;
+
+export function novoId(e: EstadoCentral, prefixo: string): [EstadoCentral, string] {
+  const contador = e.contador + 1;
+  return [{ ...e, contador }, `${prefixo}-${contador}`];
+}
+
+const fimDoDia = (t: number) => { const d = new Date(t); d.setHours(23, 59, 59, 999); return d.getTime(); };
+export function diaAs(base: number, dias: number, hora: number): number {
+  const d = new Date(base); d.setDate(d.getDate() + dias); d.setHours(hora, 0, 0, 0); return d.getTime();
+}
+
+export function ultimaDeGente(c: Conversa): Mensagem | null {
+  for (let i = c.mensagens.length - 1; i >= 0; i--) if (c.mensagens[i].de !== "aviso") return c.mensagens[i];
+  return null;
+}
+
+/** Desde quando a pessoa espera: a primeira mensagem dela depois da nossa última resposta. */
+export function esperandoDesde(c: Conversa): number | null {
+  let desde: number | null = null;
+  for (let i = c.mensagens.length - 1; i >= 0; i--) {
+    const m = c.mensagens[i];
+    if (m.de === "escritorio") break;
+    if (m.de === "pessoa") desde = m.em;
+  }
+  return desde;
+}
+
+/** Quem tem de agir agora: na passagem, é o setor que recebe. */
+export const setorAtual = (c: Conversa) => c.passagem?.paraSetorId ?? c.setorId;
+
+export function situacao(e: EstadoCentral, c: Conversa, agora: number): Situacao {
+  if (c.encerrada) return "encerrada";
+  const prazo = (e.setores.find((s) => s.id === setorAtual(c))?.prazoMin ?? 60) * MIN;
+  const desde = esperandoDesde(c);
+  if (desde !== null && agora - desde >= prazo) return "sem_retorno";
+  // Passar de setor não zera a espera: se ninguém assumir no prazo, volta para o vermelho.
+  if (c.passagem && agora - c.passagem.em >= prazo) return "sem_retorno";
+  if (desde !== null || c.passagem) return "responder";
+  if (!c.proximo) return "sem_proximo";
+  return c.proximo.em <= fimDoDia(agora) ? "chamar" : "esperando";
+}
+
+const ORDEM: Situacao[] = ["sem_retorno", "responder", "chamar", "sem_proximo", "esperando", "encerrada"];
+
+export function podeVer(e: EstadoCentral, c: Conversa): boolean {
+  const p = eu(e);
+  if (p.gestora) return true;
+  return p.setorIds.includes(c.setorId) || c.responsavelId === p.id
+    || (!!c.passagem && (p.setorIds.includes(c.passagem.paraSetorId) || c.passagem.paraPessoaId === p.id));
+}
+
+export const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+export interface Filtros { setorId: string; busca: string; etiquetaId: string; teseId: string; minhas: boolean }
+export const SEM_FILTRO: Filtros = { setorId: "", busca: "", etiquetaId: "", teseId: "", minhas: false };
+
+export function filtrar(e: EstadoCentral, f: Filtros): Conversa[] {
+  const b = semAcento(f.busca.trim());
+  return e.conversas.filter((c) => podeVer(e, c)
+    && (!f.setorId || setorAtual(c) === f.setorId || c.setorId === f.setorId)
+    && (!f.etiquetaId || c.etiquetaIds.includes(f.etiquetaId))
+    && (!f.teseId || c.teseId === f.teseId)
+    && (!f.minhas || c.responsavelId === e.euId || c.passagem?.paraPessoaId === e.euId)
+    && (!b || semAcento([c.nome, c.telefone, teseDa(e, c)?.nome ?? "", ...c.mensagens.map((m) => m.texto)].join(" ")).includes(b)));
+}
+
+export function agrupar(e: EstadoCentral, lista: Conversa[], agora: number): { situacao: Situacao; conversas: Conversa[] }[] {
+  const chave = (c: Conversa, s: Situacao) =>
+    s === "chamar" || s === "esperando" ? c.proximo!.em
+      : s === "encerrada" ? -c.encerrada!.em
+        : esperandoDesde(c) ?? c.passagem?.em ?? ultimaDeGente(c)?.em ?? 0;
+  return ORDEM.map((s) => ({
+    situacao: s,
+    conversas: lista.filter((c) => situacao(e, c, agora) === s).sort((a, b) => chave(a, s) - chave(b, s)),
+  })).filter((g) => g.conversas.length > 0);
+}
+
+function mudarConversa(e: EstadoCentral, id: string, f: (c: Conversa) => Conversa): EstadoCentral {
+  return { ...e, conversas: e.conversas.map((c) => (c.id === id ? f(c) : c)) };
+}
+
+function comMensagem(e: EstadoCentral, id: string, m: Omit<Mensagem, "id">): EstadoCentral {
+  const [e2, mid] = novoId(e, "m");
+  return mudarConversa(e2, id, (c) => ({ ...c, mensagens: [...c.mensagens, { ...m, id: mid }] }));
+}
+const aviso = (e: EstadoCentral, id: string, texto: string, agora: number) =>
+  comMensagem(e, id, { de: "aviso", tipo: "texto", texto, em: agora });
+
+function responder(e: EstadoCentral, id: string, texto: string, agora: number, perguntaId: string | null): EstadoCentral {
+  const t = texto.trim();
+  if (!t) return e;
+  const p = eu(e);
+  const e2 = comMensagem(e, id, { de: "escritorio", tipo: "texto", texto: t, em: agora, autor: p.nome });
+  return mudarConversa(e2, id, (c) => ({
+    ...c,
+    // Quem responde passa a cuidar. Assim nenhuma conversa fica sem dono.
+    ...(c.passagem
+      ? { setorId: c.passagem.paraSetorId, passagem: null, responsavelId: p.id }
+      : { responsavelId: c.responsavelId ?? p.id }),
+    rascunho: null,
+    naoLidas: 0,
+    perguntaFeitaId: perguntaId ?? c.perguntaFeitaId,
+    // Toda conversa respondida já sai com uma data para voltar nela.
+    proximo: c.proximo && c.proximo.em > fimDoDia(agora)
+      ? c.proximo
+      : { texto: "Retomar, se a pessoa não responder", em: diaAs(agora, e.diasParaRetomar, 9), automatico: true },
+  }));
+}
+
+export function aplicar(e: EstadoCentral, a: Acao, agora: number): EstadoCentral {
+  switch (a.tipo) {
+    case "enviar": return responder(e, a.id, a.texto, agora, null);
+    case "aprovar_rascunho": {
+      const c = e.conversas.find((x) => x.id === a.id);
+      return responder(e, a.id, a.texto, agora, c?.rascunho?.perguntaId ?? null);
+    }
+    case "descartar_rascunho": return mudarConversa(e, a.id, (c) => ({ ...c, rascunho: null }));
+    case "receber": {
+      if (!a.audio && !a.texto.trim()) return e;
+      let e2 = comMensagem(e, a.id, { de: "pessoa", tipo: a.audio ? "audio" : "texto", texto: a.texto.trim(), em: agora });
+      e2 = mudarConversa(e2, a.id, (c) => ({
+        ...c,
+        encerrada: null,
+        naoLidas: c.naoLidas + 1,
+        proximo: c.proximo?.automatico ? null : c.proximo,
+      }));
+      return mudarConversa(e2, a.id, (c) => reagirAMensagem(e2, c));
+    }
+    case "lida": return mudarConversa(e, a.id, (c) => (c.naoLidas ? { ...c, naoLidas: 0 } : c));
+    case "passar": {
+      const c = e.conversas.find((x) => x.id === a.id);
+      if (!c || !e.setores.some((s) => s.id === a.setorId)) return e;
+      if (a.pessoaId === e.euId) {
+        const e1 = mudarConversa(e, a.id, (x) => ({ ...x, setorId: a.setorId, passagem: null, responsavelId: a.pessoaId }));
+        return aviso(e1, a.id, `${eu(e).nome} levou para ${nomeSetor(e, a.setorId)}`, agora);
+      }
+      const e2 = mudarConversa(e, a.id, (x) => ({
+        ...x,
+        passagem: { deSetorId: x.setorId, dePessoaId: x.responsavelId, paraSetorId: a.setorId, paraPessoaId: a.pessoaId, recado: a.recado.trim(), em: agora },
+      }));
+      const para = `${nomeSetor(e, a.setorId)}${a.pessoaId ? `, para ${nomePessoa(e, a.pessoaId)}` : ""}`;
+      return aviso(e2, a.id, `${eu(e).nome} passou para ${para}${a.recado.trim() ? `: “${a.recado.trim()}”` : ""}`, agora);
+    }
+    case "assumir": {
+      const p = eu(e);
+      const e2 = mudarConversa(e, a.id, (c) => ({ ...c, setorId: setorAtual(c), passagem: null, responsavelId: p.id }));
+      return aviso(e2, a.id, `${p.nome} assumiu a conversa`, agora);
+    }
+    case "etapa": {
+      const nome = e.etapas.find((x) => x.id === a.etapaId)?.nome;
+      if (!nome || e.conversas.find((c) => c.id === a.id)?.etapaId === a.etapaId) return e;
+      return aviso(mudarConversa(e, a.id, (c) => ({ ...c, etapaId: a.etapaId })), a.id, `Etapa: ${nome}`, agora);
+    }
+    case "etiqueta": return mudarConversa(e, a.id, (c) => ({
+      ...c,
+      etiquetaIds: c.etiquetaIds.includes(a.etiquetaId) ? c.etiquetaIds.filter((x) => x !== a.etiquetaId) : [...c.etiquetaIds, a.etiquetaId],
+    }));
+    case "tese": return mudarConversa(e, a.id, (c) => ({ ...c, teseId: a.teseId, perguntaFeitaId: null, rascunho: null }));
+    case "resposta": return mudarConversa(e, a.id, (c) => {
+      const respostas = { ...c.respostas };
+      if (a.texto.trim()) respostas[a.perguntaId] = a.texto.trim(); else delete respostas[a.perguntaId];
+      return { ...c, respostas };
+    });
+    case "proximo": return mudarConversa(e, a.id, (c) => ({ ...c, proximo: { texto: a.texto.trim() || "Chamar de novo", em: a.em, automatico: false } }));
+    case "sem_proximo": return mudarConversa(e, a.id, (c) => ({ ...c, proximo: null }));
+    case "nota": {
+      if (!a.texto.trim()) return e;
+      const [e2, id] = novoId(e, "n");
+      return mudarConversa(e2, a.id, (c) => ({ ...c, notas: [{ id, texto: a.texto.trim(), autor: eu(e).nome, em: agora }, ...c.notas] }));
+    }
+    case "encerrar": {
+      const e2 = mudarConversa(e, a.id, (c) => ({ ...c, encerrada: { motivo: a.motivo, em: agora }, passagem: null, proximo: null, rascunho: null, naoLidas: 0 }));
+      return aviso(e2, a.id, `${eu(e).nome} encerrou: ${a.motivo}`, agora);
+    }
+    case "reabrir": return aviso(mudarConversa(e, a.id, (c) => ({ ...c, encerrada: null })), a.id, `${eu(e).nome} reabriu a conversa`, agora);
+    case "virar_cliente": {
+      const c = e.conversas.find((x) => x.id === a.id);
+      if (!c || c.ficha) return e;
+      const e2 = mudarConversa(e, a.id, (x) => ({
+        ...x,
+        rascunho: null,
+        roboParado: "já é cliente",
+        ficha: { clienteDesde: new Date(agora).toLocaleDateString("pt-BR"), processo: null, andamento: null, proximaData: null, falta: "Contrato, procuração e documentos" },
+      }));
+      return aviso(e2, a.id, "Virou cliente, com as respostas da conversa já na ficha", agora);
+    }
+    case "nova_conversa": {
+      const [e2, id] = novoId(e, "c");
+      const setor = e.setores[0];
+      const nova: Conversa = {
+        id, nome: a.nome, telefone: `(00) 90000-${String(1000 + e2.contador).slice(-4)}`, origem: a.origem,
+        setorId: setor.id, responsavelId: null, passagem: null, teseId: null, respostas: {}, perguntaFeitaId: null,
+        etapaId: e.etapas[0].id, etiquetaIds: [], proximo: null, encerrada: null, mensagens: [], notas: [], naoLidas: 0,
+        rascunho: null, roboParado: null, ficha: null,
+      };
+      let e3 = aplicar({ ...e2, conversas: [nova, ...e2.conversas] }, { tipo: "receber", id, texto: a.texto, audio: a.audio }, agora);
+      if (e.robo.boasVindas && e.robo.textoBoasVindas.trim()) {
+        // A boa-vinda automática não conta como retorno: a pessoa continua esperando alguém.
+        e3 = aviso(e3, id, `Boas-vindas do robô: “${e.robo.textoBoasVindas.trim()}”`, agora);
+      }
+      return e3;
+    }
+    case "ver_como": return e.pessoas.some((p) => p.id === a.pessoaId) ? { ...e, euId: a.pessoaId } : e;
+    case "adiantar": return { ...e, adiantadoMs: e.adiantadoMs + a.ms };
+    case "ajustar": return a.mudar(e);
+    case "trocar_tudo": return a.estado;
+    default: return e;
+  }
+}
+
+/** Impede apagar algo que ainda está em uso. Devolve o motivo, ou null se pode apagar. */
+export function motivoParaNaoApagar(e: EstadoCentral, tipo: "setor" | "pessoa" | "etapa" | "tese", id: string): string | null {
+  const usa = (f: (c: Conversa) => boolean) => e.conversas.filter(f).length;
+  const frase = (n: number) => `${n} ${n === 1 ? "conversa usa" : "conversas usam"}. Mude antes de apagar.`;
+  if (tipo === "setor") {
+    if (e.setores.length === 1) return "A central precisa de pelo menos um setor.";
+    const n = usa((c) => c.setorId === id || c.passagem?.paraSetorId === id);
+    return n ? frase(n) : null;
+  }
+  if (tipo === "pessoa") {
+    if (e.pessoas.find((p) => p.id === id)?.gestora) return "A gestora não pode ser apagada.";
+    if (id === e.euId) return "Você está vendo a central como esta pessoa.";
+    const n = usa((c) => !c.encerrada && (c.responsavelId === id || c.passagem?.paraPessoaId === id));
+    return n ? frase(n) : null;
+  }
+  if (tipo === "etapa") {
+    if (e.etapas.length === 1) return "O funil precisa de pelo menos uma etapa.";
+    const n = usa((c) => c.etapaId === id);
+    return n ? frase(n) : null;
+  }
+  const n = usa((c) => c.teseId === id);
+  return n ? frase(n) : null;
+}
+
+export function mover<T>(lista: T[], de: number, para: number): T[] {
+  if (para < 0 || para >= lista.length) return lista;
+  const r = [...lista]; const [x] = r.splice(de, 1); r.splice(para, 0, x); return r;
+}
+
+export function tempoCurto(ms: number): string {
+  const m = Math.max(0, Math.floor(ms / MIN));
+  if (m < 1) return "agora";
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return m % 60 ? `${h}h${String(m % 60).padStart(2, "0")}` : `${h}h`;
+  const d = Math.floor(ms / DIA);
+  return `${d} ${d === 1 ? "dia" : "dias"}`;
+}
+
+export const quando = (t: number) => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+export function linhaDeTempo(estado: EstadoCentral, c: Conversa, s: Situacao, agora: number): string {
+  if (s === "encerrada") return c.encerrada!.motivo;
+  if ((s === "chamar" || s === "esperando") && c.proximo) return `${c.proximo.em < agora ? "Era para " : "Volta "}${quando(c.proximo.em)}`;
+  const desde = esperandoDesde(c) ?? c.passagem?.em;
+  return desde ? `Espera há ${tempoCurto(agora - desde)}` : "";
+}
