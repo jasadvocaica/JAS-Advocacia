@@ -2,6 +2,14 @@
 
 Formato: data — branch — resumo. Itens mais recentes no topo.
 
+## 2027-01-01 — `claude/consertos-e-pacotes` — Datas, contagem de dias e pacotes
+Nenhuma função nova. Nenhum dado é alterado.
+- Dias até o prazo contam pelo calendário, sem depender da hora (`diasAte` em `src/lib/format.ts`). Antes podiam mostrar um dia a mais.
+- Data de andamento e de pagamento sem hora mostra o próprio dia, não a noite anterior.
+- "Números do escritório": as barras dos gráficos voltam a aparecer (saíam brancas sobre fundo branco).
+- Celular: o título do processo fica acima dos botões, sem ser espremido.
+- Pacotes: `dompurify`, `minimatch` e os seletores usados na montagem do CSS atualizados. `npm audit` sem avisos.
+
 ## 2027-01-01 — `claude/pronto-para-segunda` — Consertos da rotina da equipe
 Nenhuma função nova e nenhuma mudança de visual. Nenhum dado é alterado.
 ### Telas
