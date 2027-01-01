@@ -59,7 +59,7 @@ export default function RendimentoPorTese() {
     <div className="space-y-6">
       <PageHeader title="Quanto rende cada tese" description="O que fica no escritório já desconta a parte do parceiro. Não desconta custas nem salários.">
         <Select value={ano} onValueChange={setAno}>
-          <SelectTrigger className="w-[200px]" aria-label="Ano do contrato"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[240px]" aria-label="Ano do contrato"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="todos">Contratos de todos os anos</SelectItem>
             {anos.map((a) => <SelectItem key={a} value={a}>Contratos de {a}</SelectItem>)}
@@ -89,10 +89,10 @@ export default function RendimentoPorTese() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Tese</TableHead>
+                  <TableHead className="text-right">Fica no escritório</TableHead>
                   <TableHead className="text-right">Contratos</TableHead>
                   <TableHead className="text-right">Recebido</TableHead>
                   <TableHead className="text-right">Parceiro</TableHead>
-                  <TableHead className="text-right">Fica no escritório</TableHead>
                   <TableHead className="text-right">Por contrato</TableHead>
                   <TableHead className="text-right">A receber</TableHead>
                   <TableHead className="text-right">Dias até o 1º pagamento</TableHead>
@@ -102,10 +102,10 @@ export default function RendimentoPorTese() {
                 {linhas.map((l) => (
                   <TableRow key={l.tese}>
                     <TableCell className="font-medium">{nomeDaTese(l.tese)}</TableCell>
+                    <TableCell className="text-right tabular-nums font-semibold">{formatBRL(l.fica)}</TableCell>
                     <TableCell className="text-right tabular-nums">{l.contratos}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatBRL(l.recebido)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatBRL(l.repasses)}</TableCell>
-                    <TableCell className="text-right tabular-nums font-semibold">{formatBRL(l.fica)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatBRL(l.porContrato)}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {formatBRL(l.aReceber)}

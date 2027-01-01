@@ -2,6 +2,35 @@
 
 Formato: data — branch — resumo. Itens mais recentes no topo.
 
+## 2027-01-01 — `claude/pronto-para-segunda` — Consertos da rotina da equipe
+Nenhuma função nova e nenhuma mudança de visual. Nenhum dado é alterado.
+### Telas
+- Financeiro: contrato de êxito ou misto, pagamento por transferência, cartão e adiantamento, e repasse por transferência usavam
+  opções que o banco recusa. Conciliação não acusa mais parcela paga em outro mês. Fechamento não desconta o repasse duas vezes.
+  Repasses por parceiro e Comissões de fechamento voltam a carregar.
+- Rascunho antigo não troca mais os dados de um prazo ou cliente já salvo, nem leva uma intimação para a tarefa de outra.
+- Ficha de atendimento salva o que foi digitado antes da IA, do anexo e da exclusão.
+- Intimações e itens mostram a data certa (antes, um dia a menos). "Números do escritório" volta a carregar.
+- Painel inicial usa a responsável atual da tarefa. O botão "Próximo prazo" do processo abre a janela.
+- Peça: dado que falta no cadastro continua à vista como {{campo}}, em vez de sumir do texto.
+- A tela avisa quando o banco não gravou (portal, credencial, fase, anexo). Pessoa inativa vê a explicação ao entrar.
+
+## 2026-12-29 — `claude/prazos-pais-todo` — Prazos no país todo
+### Prazos
+- `src/lib/tribunais.ts` lê o tribunal pelo número do processo: 27 estaduais, 6 federais, 24 do trabalho e os superiores.
+- `src/lib/calendarios-2027.ts`: calendário de 62 tribunais, com o ato e a fonte. 19 foram comparados dia por dia com o texto
+  no site do tribunal; 6 foram achados, mas falta comparar (STJ, TRF5, TRT4, TRT5, TJDFT, TJPA); 22 só em notícia; 15 sem calendário.
+  Fora dos 19, só estende o prazo o dia que está em lei. O resto vira aviso, com a data até onde o prazo iria se o tribunal parar.
+  **Muda no TJMT e no TRT23:** segunda de Carnaval, Quinta-feira Santa, Corpus Christi e outros dias que não estão em lei deixam de contar
+  como parados até a gestora conferir o ato.
+- Cidade pelo código de origem só onde o tribunal publica a tabela e ela foi lida (TJSP, TRF3, TRF4). Não há tabela nacional aberta.
+- Feriado das capitais só avisa. As outras cidades entram pela tela de feriados locais, agora com o estado.
+- **Calendário dos tribunais** em Configurações > Controladoria: o que entra na conta, o que falta e o botão **Conferi**, que grava em
+  `feriados` com a sigla do tribunal em `uf` (vale só para ele). Sem migration.
+### Celular
+- Janelas com dois botões: agora há espaço entre eles.
+- Quanto rende cada tese: o valor que fica no escritório passou para a primeira coluna depois da tese.
+
 ## 2026-12-29 — `claude/melhorias-2027` — Melhorias do Plano 2027
 ### Prazos, audiências e perícias
 - Contagem nova em `src/lib/prazos-forenses.ts`: recesso de 20/12 a 20/1, feriados por tribunal (TJMT, TRF1, TRT23), suspensão

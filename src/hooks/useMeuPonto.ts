@@ -70,7 +70,8 @@ export function useMeuPonto() {
       setLoading(false);
       return;
     }
-    const hoje = new Date().toISOString().slice(0, 10);
+    // Mesmo dia que o banco usa ao bater o ponto (horário de Cuiabá).
+    const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" });
     const { data, error: err } = await supabase
       .from("gp_ponto_registros")
       .select("id, membro_id, data, entrada, saida_almoco, retorno_almoco, saida, horas_trabalhadas")

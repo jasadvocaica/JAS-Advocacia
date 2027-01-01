@@ -224,6 +224,9 @@ export async function buscarContexto(processoId: string | null, clienteId: strin
   };
 }
 
+/** Campos que muita gente não tem: vazios, saem do texto sem virar pendência. */
+const VARIAVEIS_OPCIONAIS = new Set(["{{nome_social}}"]);
+
 export async function substituirVariaveis(
   htmlTemplate: string,
   ctx: VariavelCtx,
@@ -238,9 +241,11 @@ export async function substituirVariaveis(
 
   let html = htmlTemplate;
 
-  // Substituir variáveis padrão
+  // Substituir variáveis padrão. Dado que falta no cadastro fica à vista como {{campo}},
+  // para a revisão acusar; antes sumia e a peça saía com "CPF , RG ,".
   for (const [variavel, fn] of Object.entries(VARIAVEIS_PADRAO)) {
     const valor = fn(ctx) || "";
+    if (!valor && !VARIAVEIS_OPCIONAIS.has(variavel)) continue;
     html = html.split(variavel).join(valor);
   }
 

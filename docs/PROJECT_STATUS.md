@@ -1,8 +1,13 @@
 # Situação do projeto — Juris One
 
-Última atualização: 29/12/2026 (Claude Code, branch `claude/melhorias-2027`).
+Última atualização: 01/01/2027 (Claude Code, branch `claude/pronto-para-segunda`).
 
 ## Em andamento
+- 01/01: **Consertos da rotina da equipe** no branch `claude/segunda-site`, só telas, sem migration, junto com os prazos do país todo.
+  Validado: tsc, testes, build e simulação da rotina nas telas com dados inventados. Merge só com o sim da gestora.
+- 29/12: **Prazos no país todo** no branch `claude/prazos-pais-todo`, pronto e sem publicar. Reconhece todos os tribunais e traz o calendário
+  de 2027 com a fonte. Falta reler em janeiro os que ainda não saíram: STF, STM, TRF1, TRF6, TRT11, TRT17, TRT19, TRT22, TJAC, TJCE, TJGO, TJPI,
+  TJRJ, TJRN e TJSC. Os 22 vistos só em notícia e os 6 que falta comparar (STJ, TRF5, TRT4, TRT5, TJDFT, TJPA) esperam alguém abrir o ato e tocar em **Conferi** (Configurações > Controladoria).
 - 29/12: **Melhorias do Plano 2027** no branch `claude/melhorias-2027`. A gestora pediu para fazer todas. Primeira leva pronta, sem
   migration (ver `CHANGELOG.md`). Validado: tsc, testes, SQL e build. Merge só com o sim da gestora.
 - 29/12: **Agentes de atendimento em modo de teste** no branch `claude/agente-ia`, em cima da central. Função, migration

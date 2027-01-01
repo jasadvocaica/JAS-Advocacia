@@ -1000,11 +1000,16 @@ function DashboardOperacional({ userId }: { userId: string }) {
       const em7dias = new Date(hoje); em7dias.setDate(em7dias.getDate() + 7);
       const em7Iso = em7dias.toISOString().split("T")[0];
 
-      // Itens onde sou responsável (controladoria_responsaveis) ou criador
+      // Itens em que sou a responsável atual, mais os que apoio. A lista de responsáveis
+      // guarda também quem já transferiu o item, por isso só vale para apoio.
       const respRes = await supabase.from("controladoria_responsaveis")
         .select("item_id")
-        .eq("user_id", userId);
-      const itemIds = (respRes.data ?? []).map((r) => r.item_id);
+        .eq("user_id", userId)
+        .eq("papel", "apoio");
+      const apoio = (respRes.data ?? []).map((r) => r.item_id);
+      const meus = apoio.length > 0
+        ? `responsavel_id.eq.${userId},id.in.(${apoio.join(",")})`
+        : `responsavel_id.eq.${userId}`;
 
       const baseQuery = supabase.from("controladoria_itens")
         .select(SELECT_ITEM_PRAZO)
@@ -1012,20 +1017,16 @@ function DashboardOperacional({ userId }: { userId: string }) {
 
       const [hojeRes, semanaRes, processosRes] = await Promise.all([
         // Tarefas hoje (minhas)
-        itemIds.length > 0
-          ? baseQuery.in("id", itemIds).lte("data_vencimento", hojeIso + "T23:59:59").order("prioridade")
-          : Promise.resolve({ data: [] }),
+        baseQuery.or(meus).lte("data_vencimento", hojeIso + "T23:59:59").order("prioridade"),
         // Prazos da semana (meus prazos fatais/processuais)
-        itemIds.length > 0
-          ? supabase.from("controladoria_itens")
-              .select(SELECT_ITEM_PRAZO)
-              .in("id", itemIds)
-              .in("tipo", ["prazo_fatal", "prazo_processual"])
-              .neq("status", "concluido")
-              .gte("data_vencimento", hojeIso)
-              .lte("data_vencimento", em7Iso)
-              .order("data_vencimento")
-          : Promise.resolve({ data: [] }),
+        supabase.from("controladoria_itens")
+          .select(SELECT_ITEM_PRAZO)
+          .or(meus)
+          .in("tipo", ["prazo_fatal", "prazo_processual"])
+          .not("status", "in", "(concluido,cancelado)")
+          .gte("data_vencimento", hojeIso)
+          .lte("data_vencimento", em7Iso)
+          .order("data_vencimento"),
         // Meus processos
         supabase.from("processos")
           .select("id, numero_cnj, area_direito, status, atualizado_em, cliente:clientes(nome)")

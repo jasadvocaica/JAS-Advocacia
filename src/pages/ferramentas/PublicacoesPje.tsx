@@ -80,6 +80,7 @@ import { formatarMensagemSync } from "./publicacoes-pje/sync-message";
 import { UltimaSyncPanel } from "./publicacoes-pje/UltimaSyncPanel";
 import { BiaAcoesButton } from "@/components/assistente/BiaAcoesButton";
 import ItemFormDialog from "@/pages/controladoria/ItemFormDialog";
+import { formatDate } from "@/lib/format";
 
 type MonitoramentoRow = Tables<"pje_monitoramentos">;
 type PubRow = Tables<"pje_publicacoes">;
@@ -107,8 +108,8 @@ const TIPO_ICON: Record<TipoMon, typeof IdCard> = {
 };
 
 function formatarData(d: string | null): string {
-  if (!d) return "—";
-  return new Date(d).toLocaleDateString("pt-BR");
+  // Data sem hora não passa por fuso: antes, 25/01 aparecia como 24/01.
+  return formatDate(d);
 }
 
 function descricaoMonitoramento(m: MonitoramentoRow): string {

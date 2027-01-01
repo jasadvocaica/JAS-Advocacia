@@ -21,7 +21,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { TipoItem, Prioridade } from "../../controladoria/types";
 import { registrarAtendimento } from "@/lib/atendimentos";
-import { calcularPrazo, foroDoProcesso } from "@/lib/prazos-forenses";
+import { calcularPrazo, comarcaDoProcesso, foroDoProcesso } from "@/lib/prazos-forenses";
 
 interface Props {
   analiseId: string;
@@ -255,6 +255,7 @@ function ItemCard({ item, userId, onSalvar, onIgnorar, onConvertido }: CardProps
         dias: item.prazo_dias,
         diasUteis: item.prazo_tipo !== "dias_corridos",
         foro: foroDoProcesso(item.numero_processo) ?? "outro",
+        comarca: comarcaDoProcesso(item.numero_processo),
       }).dataFinal;
     } catch {
       return "";
@@ -305,6 +306,10 @@ function ItemCard({ item, userId, onSalvar, onIgnorar, onConvertido }: CardProps
       toast.error("Informe a data de vencimento");
       return;
     }
+    if (!item.cliente_id && !item.processo_id) {
+      toast.error("Vincule um cliente ou processo antes de criar a tarefa");
+      return;
+    }
 
     setConvertendo(true);
     try {
@@ -322,7 +327,12 @@ function ItemCard({ item, userId, onSalvar, onIgnorar, onConvertido }: CardProps
           tipo: tipoControladoria,
           status: "pendente",
           prioridade,
-          data_vencimento: dataVencimento,
+          // Com a hora local: só a data viraria o dia anterior no fuso daqui.
+          data_vencimento: new Date(dataVencimento + "T00:00:00").toISOString(),
+          ...(tipoControladoria === "prazo_processual" || tipoControladoria === "prazo_fatal"
+            ? { data_prazo_judicial: dataVencimento }
+            : {}),
+          responsavel_id: userId,
           data_intimacao: item.data_publicacao,
           cliente_id: item.cliente_id,
           processo_id: item.processo_id,

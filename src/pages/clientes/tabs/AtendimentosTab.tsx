@@ -254,9 +254,10 @@ export default function AtendimentosTab({ clienteId }: Props) {
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             disabled={!podeCriarProcesso}
-                            onClick={() => setConfirmar({ id: it.id, titulo: it.titulo, tipo: "processo" })}
+                            // O processo judicial precisa do número CNJ, que a ficha pede na conversão.
+                            onClick={() => navigate(`/atendimentos/${it.id}`)}
                           >
-                            <Briefcase className="w-3.5 h-3.5 mr-2" /> Processo judicial
+                            <Briefcase className="w-3.5 h-3.5 mr-2" /> Processo judicial (abre a ficha)
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             disabled={!podeCriarProcesso}

@@ -90,17 +90,24 @@ export default function ComissoesFechamento() {
     const [r1, r2] = await Promise.all([
       supabase
         .from("clientes_comissoes_fechamento")
-        .select("*, clientes:cliente_id(nome), fechador:fechador_user_id(nome)")
+        .select("*, clientes:cliente_id(nome)")
         .order("criado_em", { ascending: false }),
       supabase
         .from("equipe_membros")
         .select("id, user_id, nome, cargo, status, percentual_comissao_fechamento")
         .order("nome"),
     ]);
+    if (r1.error) toast.error("Não foi possível carregar as comissões", { description: r1.error.message });
+    // O fechador aponta para o login, que não tem relação direta com o nome: busca à parte.
+    const fechadores = Array.from(new Set(((r1.data as any[]) ?? []).map((r) => r.fechador_user_id).filter(Boolean)));
+    const { data: perfis } = fechadores.length
+      ? await supabase.from("profiles").select("id, nome").in("id", fechadores)
+      : { data: [] as { id: string; nome: string }[] };
+    const nomes = new Map((perfis ?? []).map((p) => [p.id, p.nome]));
     setRows(((r1.data as any[]) ?? []).map((r) => ({
       ...r,
       cliente_nome: r.clientes?.nome,
-      fechador_nome: r.fechador?.nome,
+      fechador_nome: nomes.get(r.fechador_user_id),
     })));
     setMembros((r2.data as any) ?? []);
     setLoading(false);

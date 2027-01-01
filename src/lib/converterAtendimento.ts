@@ -106,7 +106,7 @@ export async function converterAtendimento(
       ? `/controladoria`
       : null;
 
-  const { error: upErr } = await supabase
+  const { data: marcada, error: upErr } = await supabase
     .from("cliente_atendimentos")
     .update({
       status: "convertido",
@@ -116,8 +116,12 @@ export async function converterAtendimento(
       item_controladoria_id: itemId ?? undefined,
       link: link ?? undefined,
     })
-    .eq("id", atendimentoId);
+    .eq("id", atendimentoId)
+    .select("id");
   if (upErr) throw upErr;
+  if (!marcada?.length) {
+    throw new Error("O registro foi criado, mas seu acesso não permite marcar o atendimento como convertido. Não crie de novo: avise quem cuida da ficha.");
+  }
 
   return { processoId, itemId, link };
 }

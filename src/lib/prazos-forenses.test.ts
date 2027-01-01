@@ -18,7 +18,7 @@ describe("calendário", () => {
     expect(foroDoProcesso("0001234-55.2026.8.11.0037")).toBe("tjmt");
     expect(foroDoProcesso("0001234-55.2026.4.01.3600")).toBe("trf1");
     expect(foroDoProcesso("0001234-55.2026.5.23.0076")).toBe("trt23");
-    expect(foroDoProcesso("0001234-55.2026.8.26.0100")).toBe("outro");
+    expect(foroDoProcesso("0001234-55.2026.2.00.0000")).toBe("outro");
     expect(foroDoProcesso("123")).toBeNull();
     expect(foroDoProcesso(null)).toBeNull();
   });
@@ -62,9 +62,58 @@ describe("prazo processual em dias úteis", () => {
     expect(calc({ data: "2027-03-22", dias: 2, foro: "outro" }).dataFinal).toBe("2027-03-24");
   });
   it("Quarta-feira de Cinzas conta no meio, mas não encerra nem começa prazo", () => {
-    expect(calc({ data: "2027-02-05", dias: 1 }).dataFinal).toBe("2027-02-11");
-    expect(calc({ data: "2027-02-04", dias: 2 }).dataFinal).toBe("2027-02-11");
-    expect(calc({ data: "2027-02-04", dias: 3 }).dataFinal).toBe("2027-02-11");
+    const sp = { foro: "tjsp" };
+    expect(calc({ ...sp, data: "2027-02-05", dias: 1 }).dataFinal).toBe("2027-02-11");
+    expect(calc({ ...sp, data: "2027-02-04", dias: 2 }).dataFinal).toBe("2027-02-11");
+    expect(calc({ ...sp, data: "2027-02-04", dias: 3 }).dataFinal).toBe("2027-02-11");
+  });
+  it("data vista só em notícia não estende: mostra a dúvida e até onde o prazo iria", () => {
+    const r = calc({ data: "2027-02-04", dias: 2 });
+    expect(r.dataFinal).toBe("2027-02-08");
+    expect(r.aConferir.map((d) => d.data)).toEqual(["2027-02-08"]);
+    expect(r.dataSeConfirmar).toBe("2027-02-11");
+  });
+  it("o dia que a gestora conferiu passa a valer só naquele tribunal", () => {
+    const feriados = [{ data: "2027-02-08", descricao: "Carnaval (TJMT)", tipo: "estadual", uf: "TJMT" }];
+    const e = { data: "2027-02-04", dias: 2, feriados };
+    expect(calc(e).dataFinal).toBe("2027-02-10");
+    expect(calc({ ...e, foro: "tjms" }).dataFinal).toBe("2027-02-08");
+    expect(calc({ ...e, foro: "trt23" }).dataFinal).toBe("2027-02-08");
+  });
+  it("feriado do estado vale no tribunal daquele estado, e não no que atende vários", () => {
+    const feriados = [{ data: "2027-06-08", descricao: "Feriado (GO)", tipo: "estadual", uf: "GO" }];
+    const e = { data: "2027-06-07", dias: 1, feriados };
+    expect(calc({ ...e, foro: "tjgo" }).dataFinal).toBe("2027-06-09");
+    expect(calc({ ...e, foro: "trt18" }).dataFinal).toBe("2027-06-09");
+    expect(calc({ ...e, foro: "trf1" }).dataFinal).toBe("2027-06-08");
+  });
+  it("feriado da capital só avisa, e só para o tribunal daquele estado", () => {
+    const e = { data: "2027-04-07", dias: 1, comarca: "Cuiabá" };
+    expect(calc(e).dataFinal).toBe("2027-04-08");
+    expect(calc(e).avisos.join(" ")).toContain("em Cuiabá");
+    expect(calc({ ...e, foro: "tjsp" }).aConferir).toEqual([]);
+  });
+  it("feriado transferido: no TJPE Corpus Christi é na sexta, e no TRT12 o 11/08 tem expediente", () => {
+    expect(calc({ foro: "tjpe", data: "2027-05-26", dias: 1 }).dataFinal).toBe("2027-05-27");
+    expect(calc({ foro: "tjpe", data: "2027-05-27", dias: 1 }).dataFinal).toBe("2027-05-31");
+    expect(calc({ foro: "trt12", data: "2027-08-10", dias: 1 }).dataFinal).toBe("2027-08-11");
+  });
+  it("calendário achado mas não comparado com o texto não estende o prazo: avisa até onde pode ir", () => {
+    const r = calc({ foro: "tjpa", data: "2027-05-26", dias: 1 });
+    expect(r.dataFinal).toBe("2027-05-27");
+    expect(r.dataSeConfirmar).toBe("2027-05-31");
+    expect(calc({ foro: "stj", data: "2027-02-05", dias: 1 }).dataFinal).toBe("2027-02-10");
+    expect(calc({ foro: "tjse", data: "2027-02-05", dias: 1 }).dataFinal).toBe("2027-02-08");
+  });
+  it("tribunal sem calendário avisa e usa só a lei", () => {
+    const r = calc({ foro: "tjrj", data: "2027-04-22", dias: 1 });
+    expect(r.dataFinal).toBe("2027-04-26"); // 23/04, São Jorge, é feriado por lei estadual
+    expect(r.avisos.join(" ")).toContain("Não achei o calendário de 2027");
+  });
+  it("STJ avisa das férias dos ministros sem somar os dias", () => {
+    const r = calc({ foro: "stj", data: "2026-12-11", dias: 6 });
+    expect(r.dataFinal).toBe("2027-01-21");
+    expect(r.avisos.join(" ")).toContain("férias dos ministros");
   });
   it("dia não confirmado não estende o prazo e vira aviso", () => {
     const r = calc({ data: "2027-10-27", dias: 2 });
@@ -128,5 +177,15 @@ describe("meta interna e revisão", () => {
       item("feito", "2027-01-05", { status: "concluido" }), item("sem-regra", "2027-01-05", { tipoPrazo: null }),
     ], "2026-12-29");
     expect(r.map((x) => [x.item.id, x.risco])).toEqual([["tarde", true], ["cedo", false]]);
+    expect(r[0].dependeDe).toEqual([]);
+  });
+  it("avisa quando a data lançada só vale se o tribunal parar em dia não confirmado", () => {
+    const [r] = prazosParaRevisar([{
+      id: "x", titulo: "x", tipo: "prazo_processual", status: "pendente", data_intimacao: "2027-02-04",
+      data_prazo_judicial: "2027-02-11", numero_cnj: "0001234-55.2026.8.11.0037", tipoPrazo: { dias: 2, dias_uteis: true },
+    }], "2027-02-01");
+    expect(r.recalculada).toBe("2027-02-08");
+    expect(r.risco).toBe(true);
+    expect(r.dependeDe.map((d) => d.data)).toEqual(["2027-02-08"]);
   });
 });

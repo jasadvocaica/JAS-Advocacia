@@ -73,6 +73,11 @@ export function ProtectedRoute({
         if (portais.length === 1) {
           return <Navigate to={portais[0].rota} replace />;
         }
+        // Pessoa nova da equipe, ainda inativa, não tem portal nenhum: explica, em vez de voltar
+        // sempre à escolha de portal.
+        if (profile && !profile.ativo && tipoPerfil === "interno" && portais.length === 0) {
+          return <Navigate to="/conta-inativa" replace />;
+        }
         return <Navigate to="/selecionar-portal" replace />;
       }
     }

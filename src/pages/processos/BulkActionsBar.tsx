@@ -125,7 +125,7 @@ function ModalTags({ processoIds, onClose, onDone }: { processoIds: string[]; on
         const rows = processoIds.flatMap((pid) =>
           Array.from(selecionadas).map((tid) => ({ processo_id: pid, tag_id: tid }))
         );
-        const { error } = await supabase.from("processos_tags").upsert(rows, { onConflict: "processo_id,tag_id" });
+        const { error } = await supabase.from("processos_tags").upsert(rows, { onConflict: "processo_id,tag_id", ignoreDuplicates: true });
         if (error) throw error;
       } else {
         const { error } = await supabase

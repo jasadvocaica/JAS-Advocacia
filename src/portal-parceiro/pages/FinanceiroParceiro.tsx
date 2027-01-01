@@ -17,19 +17,18 @@ type Repasse = {
   status: string;
   data_repasse: string | null;
   criado_em: string;
-  processo_id: string | null;
   cliente_id: string | null;
   /** % gravado no momento do pagamento — pode diferir do contrato atual se foi renegociado */
   percentual_aplicado: number | null;
   /** "valor_recebido" | "apenas_exito" | "fixo_por_processo" */
   base_calculo: string | null;
   clientes: { nome: string } | null;
-  processos: { numero_cnj: string | null; nb_inss: string | null } | null;
   /** Contrato origem do repasse — fonte do percentual variável por processo */
   honorarios_contratos: {
     base_rateio: string | null;
     percentual_parceiro: number | null;
     valor_fixo_parceiro: number | null;
+    processos: { numero_cnj: string | null; nb_inss: string | null } | null;
   } | null;
 };
 
@@ -63,10 +62,12 @@ export default function FinanceiroParceiro() {
         .from("honorarios_repasses")
         .select(`
           id, valor_repasse, status, data_repasse, criado_em,
-          processo_id, cliente_id, percentual_aplicado, base_calculo,
+          cliente_id, percentual_aplicado, base_calculo,
           clientes:cliente_id(nome),
-          processos:processo_id(numero_cnj, nb_inss),
-          honorarios_contratos:contrato_id(base_rateio, percentual_parceiro, valor_fixo_parceiro)
+          honorarios_contratos:contrato_id(
+            base_rateio, percentual_parceiro, valor_fixo_parceiro,
+            processos:processo_id(numero_cnj, nb_inss)
+          )
         `)
         .eq("parceiro_id", parceiro.id)
         .order("criado_em", { ascending: false });
@@ -128,7 +129,7 @@ export default function FinanceiroParceiro() {
                 return (
                   <div key={r.id} className="grid grid-cols-12 gap-2 p-3 items-center text-sm">
                     <div className="col-span-3 truncate">
-                      {r.processos?.numero_cnj ?? r.processos?.nb_inss ?? "—"}
+                      {r.honorarios_contratos?.processos?.numero_cnj ?? r.honorarios_contratos?.processos?.nb_inss ?? "—"}
                     </div>
                     <div className="col-span-3 truncate">{r.clientes?.nome ?? "—"}</div>
                     <div className="col-span-2 flex items-center gap-1.5">

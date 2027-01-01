@@ -57,4 +57,24 @@ describe("prazo no formulário da Controladoria", () => {
     expect(enviado.data_prazo_interno).toBe("2026-12-31");
     expect(enviado.prazo_conferido).toBe(false);
   });
+
+  it("rascunho antigo não troca as datas de um prazo já lançado", async () => {
+    const velho = JSON.stringify({ titulo: "Título velho", tipo: "prazo_processual", dataPrazoJudicial: "2027-03-01T04:00:00.000Z", dataVencimento: "2027-02-25T04:00:00.000Z" });
+    localStorage.setItem("controladoria:rascunho:i1", velho);
+    localStorage.setItem("controladoria:rascunho:v2:novo:", velho);
+    render(<ItemFormDialog open onOpenChange={() => {}} item={item} onSaved={() => {}} />);
+    await screen.findByText("03/02/2027");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(m.rpc).toHaveBeenCalled());
+    const enviado = m.rpc.mock.calls.find((c) => c[0] === "salvar_item_controladoria")![1]._item;
+    expect(enviado.titulo).toBe("Contestação da Maria");
+    expect(enviado.data_prazo_judicial).toBe("2027-01-05");
+  });
+
+  it("rascunho de uma intimação não entra na tarefa de outra", async () => {
+    localStorage.setItem("controladoria:rascunho:v2:novo:pje_publicacao|p1|Intimação A", JSON.stringify({ titulo: "Intimação A", processoId: "p1" }));
+    render(<ItemFormDialog open onOpenChange={() => {}} item={null} onSaved={() => {}} prefill={{ origem: "pje_publicacao", processoId: "p2", titulo: "Intimação B" }} />);
+    expect(await screen.findByDisplayValue("Intimação B")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("Intimação A")).not.toBeInTheDocument();
+  });
 });

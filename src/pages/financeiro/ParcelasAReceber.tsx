@@ -19,6 +19,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatBRL, formatDate } from "@/lib/format";
 import { toast } from "sonner";
+import { FORMAS_PAGAMENTO, TIPOS_PAGAMENTO } from "@/lib/opcoes-financeiro";
 
 interface Parcela {
   id: string;
@@ -330,12 +331,7 @@ export default function ParcelasAReceber() {
                 <Select value={form.forma_pagamento} onValueChange={(v) => setForm(f => ({ ...f, forma_pagamento: v }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="pix">PIX</SelectItem>
-                    <SelectItem value="transferencia">Transferência</SelectItem>
-                    <SelectItem value="boleto">Boleto</SelectItem>
-                    <SelectItem value="dinheiro">Dinheiro</SelectItem>
-                    <SelectItem value="cartao">Cartão</SelectItem>
-                    <SelectItem value="cheque">Cheque</SelectItem>
+                    {FORMAS_PAGAMENTO.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -344,10 +340,7 @@ export default function ParcelasAReceber() {
                 <Select value={form.tipo_pagamento} onValueChange={(v) => setForm(f => ({ ...f, tipo_pagamento: v }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="regular">Regular</SelectItem>
-                    <SelectItem value="exito">Êxito</SelectItem>
-                    <SelectItem value="adiantamento">Adiantamento</SelectItem>
-                    <SelectItem value="acordo">Acordo</SelectItem>
+                    {TIPOS_PAGAMENTO.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

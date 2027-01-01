@@ -55,6 +55,8 @@ export function AplicarFluxoDialog({ open, onOpenChange, processoId, clienteId, 
       _data_gatilho: dataGatilho,
       _processo_id: processoId ?? null,
       _cliente_id: clienteId ?? null,
+      // O banco tem duas versões desta função; este campo diz qual usar.
+      _data_audiencia: null,
     });
     setAplicando(false);
     if (error) return toast.error("Erro ao aplicar fluxo: " + error.message);
