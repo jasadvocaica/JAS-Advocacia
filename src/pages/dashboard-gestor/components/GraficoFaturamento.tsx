@@ -42,7 +42,7 @@ export function GraficoFaturamento({ faturamento, meta, recebidoMes }: Props) {
             <ReferenceLine y={meta} stroke="hsl(var(--gold))" strokeDasharray="4 4" />
             <Bar dataKey="valor" radius={[6, 6, 0, 0]}>
               {faturamento.map((e) => (
-                <Cell key={e.mes} fill={e.ehAtual ? "hsl(var(--gold))" : "hsl(var(--sidebar-header))"} />
+                <Cell key={e.mes} fill={e.ehAtual ? "hsl(var(--primary))" : "hsl(var(--gold))"} />
               ))}
             </Bar>
           </BarChart>

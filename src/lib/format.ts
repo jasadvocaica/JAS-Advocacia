@@ -64,8 +64,17 @@ export const formatDate = (v: string | Date | null | undefined) => {
 
 export const formatDateTime = (v: string | Date | null | undefined) => {
   if (!v) return "—";
+  // Data sem hora: mostrar só o dia, sem recuar para a noite anterior pelo fuso.
+  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) return formatDate(v);
   const d = typeof v === "string" ? new Date(v) : v;
   return d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+};
+
+/** Dias de calendário até a data: hoje = 0, amanhã = 1, ontem = -1. A hora não conta. */
+export const diasAte = (v: string | Date, agora: Date = new Date()): number => {
+  const d = parseDataLocal(v);
+  const dia = (x: Date) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
+  return Math.round((dia(d) - dia(agora)) / 86_400_000);
 };
 
 export const onlyDigits = (v: string) => v.replace(/\D/g, "");

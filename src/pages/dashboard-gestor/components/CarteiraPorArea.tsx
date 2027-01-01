@@ -38,7 +38,7 @@ export function CarteiraPorArea({ areas, total }: { areas: CarteiraArea[]; total
                   className="h-full rounded-full"
                   style={{
                     width: `${w}%`,
-                    background: isUndef ? "hsl(var(--destructive))" : "hsl(var(--sidebar-header))",
+                    background: isUndef ? "hsl(var(--destructive))" : "hsl(var(--gold))",
                   }}
                 />
               </div>

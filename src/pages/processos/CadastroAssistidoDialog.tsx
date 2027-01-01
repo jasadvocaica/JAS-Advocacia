@@ -16,7 +16,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Loader2, Search, Wand2, UserPlus, ArrowRight, AlertCircle, CheckCircle2, RefreshCw } from "lucide-react";
-import { formatCNJ, onlyDigits } from "@/lib/format";
+import { formatCNJ, onlyDigits, formatDate } from "@/lib/format";
 import {
   TRIBUNAIS,
   derivarTribunalDoCNJ,
@@ -452,7 +452,7 @@ export function CadastroAssistidoDialog({ open, onOpenChange }: Props) {
                   <div className="md:col-span-2 text-xs text-muted-foreground border-t border-border/60 pt-2 mt-1">
                     Último movimento:{" "}
                     {preview.ultimo_movimento.data
-                      ? new Date(preview.ultimo_movimento.data).toLocaleDateString("pt-BR")
+                      ? formatDate(preview.ultimo_movimento.data)
                       : ""}{" "}
                     — {preview.ultimo_movimento.descricao}
                   </div>

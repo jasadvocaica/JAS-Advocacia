@@ -1,4 +1,5 @@
 // Detalhe do processo do cliente — resumo do caso, atualizações curadas e mensagens
+import { formatDate } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -244,7 +245,7 @@ export default function ProcessoDetalheCliente() {
           : <div className="space-y-2">
               {atualizacoesAndamento.map(a => (
                 <div key={a.id} className="text-sm border-b border-border/40 pb-2">
-                  <p className="text-xs text-muted-foreground">{a.data && new Date(a.data).toLocaleDateString("pt-BR")}</p>
+                  <p className="text-xs text-muted-foreground">{a.data && formatDate(a.data)}</p>
                   <p className="whitespace-pre-wrap">{a.texto}</p>
                 </div>
               ))}
