@@ -192,10 +192,11 @@ export function FichaAtendimentoConteudo({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [atendimentoId]);
 
-  async function salvar() {
-    if (!ficha) return;
+  /** Grava o que está na tela. Devolve false quando o banco não confirmou. */
+  async function salvar({ silencioso = false } = {}): Promise<boolean> {
+    if (!ficha) return false;
     setSalvando(true);
-    const { error } = await supabase
+    const { data: gravada, error } = await supabase
       .from("cliente_atendimentos")
       .update({
         // Título não pode ficar vazio no banco: sem título, mantém o que já está salvo.
@@ -208,16 +209,26 @@ export function FichaAtendimentoConteudo({
         fatos: ficha.fatos,
         processo_id: ficha.processo_id,
       })
-      .eq("id", ficha.id);
+      .eq("id", ficha.id)
+      .select("id");
     setSalvando(false);
-    if (error) toast.error(error.message);
-    else {
-      toast.success("Ficha salva");
-      onChanged?.();
+    if (error || !gravada?.length) {
+      toast.error("A ficha não foi salva", { description: error?.message ?? "Seu acesso não permite editar esta ficha." });
+      return false;
     }
+    if (!silencioso) toast.success("Ficha salva");
+    onChanged?.();
+    return true;
   }
 
   async function analisarComIA() {
+    if (!ficha) return;
+    // A IA lê o que está no banco, e a tela recarrega depois: salva antes para não perder o que foi digitado.
+    if (!(await salvar({ silencioso: true }))) return;
+    await estruturarComIA();
+  }
+
+  async function estruturarComIA() {
     if (!ficha) return;
     setAnalisando(true);
     try {
@@ -245,6 +256,11 @@ export function FichaAtendimentoConteudo({
       toast.error(
         `Arquivo(s) muito grande(s): ${grandes.map((g) => g.name).join(", ")}. Limite: 25 MB por arquivo.`,
       );
+      return;
+    }
+
+    if (!(await salvar({ silencioso: true }))) {
+      if (inputRef.current) inputRef.current.value = "";
       return;
     }
 
@@ -288,7 +304,7 @@ export function FichaAtendimentoConteudo({
 
       toast.success(`${arr.length} arquivo(s) enviado(s) — analisando...`);
       await carregar();
-      void analisarComIA();
+      void estruturarComIA();
     } catch (err) {
       // Compensação do lote: se qualquer arquivo falhar, remove todos os
       // registros e objetos que esta tentativa acabou de criar.
@@ -327,15 +343,17 @@ export function FichaAtendimentoConteudo({
 
   async function excluirDoc(d: FichaDoc) {
     if (!confirm(`Excluir "${d.nome}"?`)) return;
+    if (!(await salvar({ silencioso: true }))) return;
 
     // Primeiro remove o vínculo do banco. Assim, uma eventual falha do Storage
     // nunca deixa a ficha apontando para um arquivo que já não existe.
-    const { error: dbError } = await supabase
+    const { data: removido, error: dbError } = await supabase
       .from("cliente_ficha_documentos")
       .delete()
-      .eq("id", d.id);
-    if (dbError) {
-      toast.error(dbError.message);
+      .eq("id", d.id)
+      .select("id");
+    if (dbError || !removido?.length) {
+      toast.error("O documento não foi excluído", { description: dbError?.message ?? "Seu acesso não permite excluir documentos." });
       return;
     }
 
@@ -491,7 +509,7 @@ export function FichaAtendimentoConteudo({
               <p className="text-sm text-muted-foreground">{clienteNome || "—"}</p>
             </div>
             <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" onClick={salvar} disabled={salvando || !podeEditar} className="gap-1">
+              <Button size="sm" variant="outline" onClick={() => void salvar()} disabled={salvando || !podeEditar} className="gap-1">
                 {salvando ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                 Salvar
               </Button>
@@ -702,7 +720,7 @@ export function FichaAtendimentoConteudo({
 
           {!showInternalHeader && (
             <div className="flex justify-end">
-              <Button onClick={salvar} disabled={salvando || !podeEditar} className="gap-1">
+              <Button onClick={() => void salvar()} disabled={salvando || !podeEditar} className="gap-1">
                 {salvando ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                 Salvar alterações
               </Button>

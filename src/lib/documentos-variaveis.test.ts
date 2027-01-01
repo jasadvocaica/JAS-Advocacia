@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }) },
+}));
 
-import { estadoCivilTexto, qualificacaoCompleta, GRUPOS_VARIAVEIS, listarVariaveisPadrao } from "./documentos-variaveis";
+import { substituirVariaveis, estadoCivilTexto, qualificacaoCompleta, GRUPOS_VARIAVEIS, listarVariaveisPadrao } from "./documentos-variaveis";
 
 describe("estadoCivilTexto", () => {
   it("troca o código pelo texto da petição", () => {
@@ -43,5 +45,12 @@ describe("GRUPOS_VARIAVEIS", () => {
   it("toda variável do menu existe e toda variável aparece no menu", () => {
     const doMenu = Object.values(GRUPOS_VARIAVEIS).flat().sort();
     expect(doMenu).toEqual([...listarVariaveisPadrao()].sort());
+  });
+});
+
+describe("substituirVariaveis", () => {
+  it("dado que falta no cadastro continua à vista, para a revisão acusar", async () => {
+    const html = await substituirVariaveis("<p>{{nome_cliente}}, CPF {{cpf}}, RG {{rg}}{{nome_social}}</p>", { cliente: { nome: "Pessoa Inventada", cpf_cnpj: null, rg: "123" } }, { destacarPendentes: false });
+    expect(html).toBe("<p>Pessoa Inventada, CPF {{cpf}}, RG 123</p>");
   });
 });

@@ -1,3 +1,4 @@
+import { useAcessoAtendimentoComercial } from "@/hooks/useAcessoAtendimentoComercial";
 import { useComercial } from "@/pages/comercial/contratacoes/useComercial";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Suspense, lazy, useEffect, useState } from "react";
@@ -180,6 +181,7 @@ function SidebarContent({
 }) {
   const { hasPermission, isGestor, profile, signOut, roles, user } = useAuth();
   const { data: comercial } = useComercial();
+  const acessaAtendimentoComercial = useAcessoAtendimentoComercial();
   const isEstagiaria = roles.includes("estagiario");
   const portalNaoLidas = useMensagensPortalNaoLidas(hasPermission("clientes", "visualizar"));
   const location = useLocation();
@@ -202,6 +204,10 @@ function SidebarContent({
   const [arrumarOpen, setArrumarOpen] = useState(false);
   const podeVer = (item: NavItem) => {
     if (item.gestorOnly && !isGestor) return false;
+    // Diligências: o banco só libera para estes perfis.
+    if (item.to === "/diligencias" && !isGestor && !roles.some((r) => r === "advogado" || r === "controladoria")) return false;
+    // Atendimento comercial: mesma regra da tela, para não levar a "sem permissão".
+    if (item.to === "/comercial") return acessaAtendimentoComercial;
     if (item.grupo === "Comercial") return item.to === "/comercial/modelos" ? !!comercial?.permissoes.gerenciar : !!(comercial?.permissoes.visualizar || comercial?.permissoes.financeiro_visualizar);
     if (isEstagiaria && item.to === "/") return false;
     if (item.algumModulo) return item.algumModulo.some((m) => hasPermission(m, "visualizar"));

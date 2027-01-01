@@ -4,9 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import AppLayout from "./AppLayout";
 import { ESCONDIDOS_DE_INICIO, useMenuEscondido } from "@/hooks/useMenuEscondido";
 
-const auth = vi.hoisted(() => ({ gestor: true }));
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ isGestor: auth.gestor, roles: [], user: { id: "u1" }, profile: { nome: "Teste", email: "t@example.invalid" }, hasPermission: () => true, refresh: vi.fn(), signOut: vi.fn() }) }));
+const auth = vi.hoisted(() => ({ gestor: true, papeis: [] as string[], comercial: false }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ isGestor: auth.gestor, roles: auth.papeis, user: { id: "u1" }, profile: { nome: "Teste", email: "t@example.invalid" }, hasPermission: () => true, refresh: vi.fn(), signOut: vi.fn() }) }));
 vi.mock("@/pages/comercial/contratacoes/useComercial", () => ({ useComercial: () => ({ data: null }) }));
+vi.mock("@/hooks/useAcessoAtendimentoComercial", () => ({ useAcessoAtendimentoComercial: () => auth.gestor || auth.comercial }));
 vi.mock("@/hooks/useMuralAvisos", () => ({ useMuralAvisos: () => ({ naoLidos: 0 }) }));
 vi.mock("@/hooks/useMensagensPortalNaoLidas", () => ({ useMensagensPortalNaoLidas: () => 3 }));
 vi.mock("@/components/layout/NotificacoesBadge", () => ({ NotificacoesBadge: () => null }));
@@ -18,7 +19,20 @@ vi.mock("@/components/assistente/AssistenteFlutuante", () => ({ AssistenteFlutua
 const abrir = (rota: string) => render(<MemoryRouter initialEntries={[rota]}><AppLayout /></MemoryRouter>);
 
 describe("menu do sistema", () => {
-  beforeEach(() => { localStorage.clear(); auth.gestor = true; });
+  beforeEach(() => { localStorage.clear(); auth.gestor = true; auth.papeis = []; auth.comercial = false; });
+  it("Diligências e Atendimento comercial só aparecem para quem o banco deixa entrar", () => {
+    auth.gestor = false; auth.papeis = ["administrativo"];
+    const a = abrir("/controladoria");
+    expect(screen.queryByRole("link", { name: "Diligências" })).not.toBeInTheDocument();
+    a.unmount();
+    auth.papeis = ["advogado"];
+    const b = abrir("/controladoria");
+    expect(screen.getByRole("link", { name: "Diligências" })).toBeInTheDocument();
+    b.unmount();
+    auth.comercial = true;
+    abrir("/comercial");
+    expect(screen.getByRole("link", { name: "Atendimento comercial" })).toBeInTheDocument();
+  });
   it("começa sem as telas pouco usadas, e mostra o número de mensagens do portal", () => {
     abrir("/ferramentas");
     expect(screen.getByRole("link", { name: "Ferramentas" })).toBeInTheDocument();

@@ -10,7 +10,7 @@ import { comRetry } from "@/lib/supabase-retry";
 import { enviarEmailSilencioso } from "@/lib/email";
 import { limitarAntecedenciaInterna, prazoInternoNaoUltrapassaJudicial } from "@/lib/prazos-controladoria";
 import {
-  calcularPrazo, foroDoProcesso, voltarDiasUteis, type FeriadoCadastrado, type Foro, type MarcoInicial, type ResultadoPrazo,
+  calcularPrazo, comarcaDoProcesso, foroDoProcesso, voltarDiasUteis, type FeriadoCadastrado, type Foro, type MarcoInicial, type ResultadoPrazo,
 } from "@/lib/prazos-forenses";
 import { horaDoEvento, juntarDataHora } from "@/lib/eventos-juridicos";
 import { RegrasPrazo } from "./RegrasPrazo";
@@ -238,6 +238,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
     ? "inss"
     : foroDoProcesso(processoAtual?.numero_cnj) ?? "outro";
   const foro = foroEscolhido ?? foroSugerido;
+  const comarca = processoAtual?.comarca || comarcaDoProcesso(processoAtual?.numero_cnj);
 
   // Sugere o prazo judicial. A contagem continua sujeita a conferência humana.
   const contagem = useMemo<ResultadoPrazo | null>(() => {
@@ -248,12 +249,12 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
         dias: tipoPrazoAtual.dias,
         diasUteis: tipoPrazoAtual.dias_uteis,
         foro, marco, correNoRecesso, feriados,
-        comarca: processoAtual?.comarca,
+        comarca,
       });
     } catch {
       return null;
     }
-  }, [isAuto, dataIntimacao, tipoPrazoAtual, foro, marco, correNoRecesso, feriados, processoAtual?.comarca]);
+  }, [isAuto, dataIntimacao, tipoPrazoAtual, foro, marco, correNoRecesso, feriados, comarca]);
 
   useEffect(() => {
     if (!recalcular || !contagem) return;
@@ -276,7 +277,10 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
   );
 
   // Auto-save de rascunho — protege contra trocar de aba / minimizar / fechar
-  const draftKey = `controladoria:rascunho:${item?.id ?? "novo"}`;
+  // Só item novo tem rascunho: num prazo já lançado, um rascunho antigo trocaria as datas
+  // que outra pessoa atualizou. Item que nasce de uma intimação ou processo tem a sua própria chave.
+  const origemRascunho = prefill ? [prefill.origem, prefill.processoId, prefill.titulo].filter(Boolean).join("|") : "";
+  const draftKey = `controladoria:rascunho:v2:novo:${origemRascunho}`;
   const draftValues = {
     titulo, descricao, tipo, status, prioridade,
     clienteId, processoId, tipoPrazoId,
@@ -288,7 +292,7 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
     vara, juiz, local, linkVirtual, visivelParceiro,
   };
   const { clear: clearDraft } = useFormDraft(draftKey, draftValues, {
-    enabled: open,
+    enabled: open && !isEdit,
     hasContent: (v) => Boolean(v.titulo || v.descricao || v.vara || v.juiz),
     onRestore: (d) => {
       // O rascunho volta com as datas que a pessoa deixou, sem recalcular por cima.
@@ -488,6 +492,8 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
       _data_gatilho: format(dataRef, "yyyy-MM-dd"),
       _processo_id: processoId || null,
       _cliente_id: clienteId || null,
+      // O banco tem duas versões desta função; este campo diz qual usar.
+      _data_audiencia: null,
     });
     setAplicandoFluxo(false);
     if (error) return toast.error("Erro ao aplicar fluxo: " + error.message);
@@ -722,6 +728,8 @@ export default function ItemFormDialog({ open, onOpenChange, item, onSaved, pref
               </div>
               <RegrasPrazo
                 foro={foro}
+                foroDoNumero={!foroEscolhido && Boolean(foroDoProcesso(processoAtual?.numero_cnj))}
+                comarca={comarca}
                 onForo={(f) => { setForoEscolhido(f); setRecalcular(true); }}
                 marco={marco}
                 onMarco={(m) => { setMarco(m); setRecalcular(true); }}

@@ -111,12 +111,16 @@ export default function ClienteVeTab({ processoId, clienteId }: Props) {
     setFasePadraoId(novaId);
     setFaseAtualTexto(fase?.nome ?? "");
     setSaving(true);
-    const { error } = await supabase.from("processos").update({
+    const { data: salvo, error } = await supabase.from("processos").update({
       fase_padrao_id: novaId,
       fase_atual: fase?.nome ?? null,
-    }).eq("id", processoId);
+    }).eq("id", processoId).select("id");
     setSaving(false);
-    if (error) { toast.error("Falha ao salvar fase"); return; }
+    if (error || !salvo?.length) {
+      toast.error("A fase não foi salva", { description: error?.message ?? "Seu acesso não permite editar processos." });
+      void carregar();
+      return;
+    }
     toast.success("Fase atualizada");
 
     if (notificar && portalLiberado) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -92,6 +92,8 @@ export default function ClienteForm() {
   const rascunhoKey = `cliente_form_rascunho:${user?.id ?? "anon"}:${id ?? "novo"}`;
 
   const [form, setForm] = useState<Record<keyof typeof FORM_VAZIO, string>>({ ...FORM_VAZIO, nome: nomeSugerido });
+  /** Cadastro como veio do banco, para saber se algo mudou e se o rascunho ainda vale. */
+  const originalRef = useRef<{ form: Record<keyof typeof FORM_VAZIO, string>; atualizadoEm: string | null } | null>(null);
 
   useEffect(() => {
     let cancelado = false;
@@ -155,7 +157,7 @@ export default function ClienteForm() {
         return;
       }
       const d: any = data;
-      setForm({
+      const carregado: typeof form = {
         nome: d.nome ?? "",
         nome_social: d.nome_social ?? "",
         cpf_cnpj: d.cpf_cnpj ?? "",
@@ -199,7 +201,9 @@ export default function ClienteForm() {
         status: d.status ?? (d.ativo ? "ativo" : "inativo"),
         proximo_contato_data: d.proximo_contato_data ?? "",
         proximo_contato_motivo: d.proximo_contato_motivo ?? "",
-      });
+      };
+      originalRef.current = { form: carregado, atualizadoEm: d.atualizado_em ?? null };
+      setForm(carregado);
       setLoading(false);
     });
   }, [id, navigate]);
@@ -210,7 +214,12 @@ export default function ClienteForm() {
     try {
       const raw = localStorage.getItem(rascunhoKey);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as { form: typeof form; salvoEm: string };
+      const parsed = JSON.parse(raw) as { form: typeof form; salvoEm: string; atualizadoEm?: string | null };
+      // Cadastro que mudou no banco depois do rascunho: o rascunho desfaria a mudança da colega.
+      if (id && parsed?.atualizadoEm !== originalRef.current?.atualizadoEm) {
+        localStorage.removeItem(rascunhoKey);
+        return;
+      }
       if (parsed?.form && typeof parsed.form === "object") {
         setForm((atual) => ({ ...atual, ...parsed.form }));
         setRascunhoSalvoEm(parsed.salvoEm ? new Date(parsed.salvoEm) : null);
@@ -233,18 +242,20 @@ export default function ClienteForm() {
       return Boolean(v && String(v).trim());
     });
     if (!algumPreenchido) return;
+    // Em edição, abrir e fechar sem mudar nada não deixa rascunho.
+    if (id && (!originalRef.current || JSON.stringify(form) === JSON.stringify(originalRef.current.form))) return;
 
     const t = setTimeout(() => {
       try {
         const salvoEm = new Date().toISOString();
-        localStorage.setItem(rascunhoKey, JSON.stringify({ form, salvoEm }));
+        localStorage.setItem(rascunhoKey, JSON.stringify({ form, salvoEm, atualizadoEm: originalRef.current?.atualizadoEm ?? null }));
         setRascunhoSalvoEm(new Date(salvoEm));
       } catch {
         /* quota cheia ou indisponível */
       }
     }, 500);
     return () => clearTimeout(t);
-  }, [form, loading, rascunhoKey]);
+  }, [form, loading, rascunhoKey, id]);
 
   function descartarRascunho() {
     try {
@@ -254,7 +265,8 @@ export default function ClienteForm() {
     setRascunhoSalvoEm(null);
     // Reset local do formulário — sem reload total da aplicação
     // (o reload descartaria o contexto e o que estivesse aberto por trás).
-    setForm({ ...FORM_VAZIO });
+    // Em edição, volta ao que está salvo, e não a um formulário em branco.
+    setForm(originalRef.current ? { ...originalRef.current.form } : { ...FORM_VAZIO });
     setCpfErro(null);
     setErros({});
     setDuplicados([]);

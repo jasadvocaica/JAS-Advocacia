@@ -222,12 +222,13 @@ export default function CredenciaisTab({ clienteId }: Props) {
 
   async function handleDelete() {
     if (!removing) return;
-    const { error } = await supabase
+    const { data: removida, error } = await supabase
       .from("cliente_credenciais")
       .delete()
-      .eq("id", removing.id);
-    if (error) {
-      toast.error("Erro ao excluir");
+      .eq("id", removing.id)
+      .select("id");
+    if (error || !removida?.length) {
+      toast.error("A credencial não foi excluída", { description: error?.message ?? "Só a gestora pode excluir credenciais." });
     } else {
       toast.success("Credencial excluída");
       setRemoving(null);

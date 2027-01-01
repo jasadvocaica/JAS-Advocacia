@@ -132,7 +132,7 @@ export default function FechamentoMensal() {
             .select("valor_recebido").eq("natureza_receita", "escritorio").eq("pagamento_status", "recebido")
             .gte("data_recebimento", inicio).lte("data_recebimento", fim),
           (supabase as any).from("financeiro_saidas")
-            .select("valor,status,data_pagamento")
+            .select("valor,status,data_pagamento,origem")
             .gte("data_competencia", inicio).lte("data_competencia", fim),
         ]);
 
@@ -146,7 +146,8 @@ export default function FechamentoMensal() {
         const plTotal = (plRes.data ?? []).reduce((s: number, p: any) => s + Number(p.valor || 0), 0);
         const rbt12 = Number((rbt12Res.data as any) ?? cfgRes.data?.rbt12_manual ?? 0);
         const recDiligencias = (diligRes.data ?? []).reduce((s: number, d: any) => s + Number(d.valor_recebido || 0), 0);
-        const saidasPagas = (saidasRes.data ?? []).filter((s: any) => s.status === "pago" || s.data_pagamento)
+        // O repasse pago também vira saída; ele já entra em "repasses a parceiros".
+        const saidasPagas = (saidasRes.data ?? []).filter((s: any) => s.origem !== "repasse" && (s.status === "pago" || s.data_pagamento))
           .reduce((total: number, s: any) => total + Number(s.valor || 0), 0);
 
         if (alive) setFech({

@@ -137,6 +137,8 @@ export function useDashboardGestorData() {
     setError(null);
     try {
       const hoje = new Date();
+      // O que vence hoje ainda não está atrasado.
+      const comecoDeHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
       const ini = inicioMes(hoje);
       const fim = fimMes(hoje);
 
@@ -160,8 +162,8 @@ export function useDashboardGestorData() {
         supabase
           .from("controladoria_itens")
           .select("id, titulo, data_vencimento, status, processo:processos(numero_cnj), cliente:clientes(nome)")
-          .neq("status", "concluido")
-          .or(`status.eq.atrasado,data_vencimento.lt.${hoje.toISOString()}`)
+          .not("status", "in", "(concluido,cancelado)")
+          .lt("data_vencimento", comecoDeHoje.toISOString())
           .order("data_vencimento", { ascending: true })
           .limit(20),
         supabase
@@ -307,8 +309,8 @@ export function useDashboardGestorData() {
       const equipe: DesempenhoMembro[] = estagiarias.map((m) => {
         const itens = ctrItens.filter((i) => i.responsavel_id === m.user_id);
         const concluidos = itens.filter((i) => i.status === "concluido").length;
-        const emAndamento = itens.filter((i) => i.status !== "concluido" && new Date(i.data_vencimento) >= hoje).length;
-        const atrasadas = itens.filter((i) => i.status !== "concluido" && new Date(i.data_vencimento) < hoje).length;
+        const emAndamento = itens.filter((i) => i.status !== "concluido" && new Date(i.data_vencimento) >= comecoDeHoje).length;
+        const atrasadas = itens.filter((i) => i.status !== "concluido" && new Date(i.data_vencimento) < comecoDeHoje).length;
         const total = itens.length;
         return {
           user_id: m.user_id,

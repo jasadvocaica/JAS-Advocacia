@@ -34,6 +34,10 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => mockAuth,
 }));
 
+vi.mock("@/hooks/useUserPortais", () => ({
+  useUserPortais: () => ({ portais: [], loading: false }),
+}));
+
 vi.mock("@/contexts/PreviewModeContext", () => ({
   usePreviewMode: () => ({ preview: null, setPreview: () => {}, clearPreview: () => {} }),
 }));
@@ -96,5 +100,21 @@ describe("ProtectedRoute — módulo Configurações", () => {
       renderRota(`/configuracoes/${sub}`);
       expect(screen.getByText("CONTEUDO_CONFIGURACOES")).toBeInTheDocument();
     });
+  });
+});
+
+describe("ProtectedRoute — portal interno", () => {
+  it("pessoa nova, ainda inativa e sem portal, vê a explicação em vez de voltar à escolha de portal", () => {
+    mockAuth = { user: { id: "u1" }, loading: false, profile: { ativo: false }, isGestor: false, hasPermission: () => false };
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<ProtectedRoute requirePortal="interno"><div>PAINEL</div></ProtectedRoute>} />
+          <Route path="/selecionar-portal" element={<div>ESCOLHA_PORTAL</div>} />
+          <Route path="/conta-inativa" element={<div>PAGINA_CONTA_INATIVA</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("PAGINA_CONTA_INATIVA")).toBeInTheDocument();
   });
 });

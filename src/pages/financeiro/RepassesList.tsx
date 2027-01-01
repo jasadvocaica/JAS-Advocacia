@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatBRL, formatDate } from "@/lib/format";
 import { toast } from "sonner";
+import { FORMAS_REPASSE } from "@/lib/opcoes-financeiro";
 
 interface Row {
   id: string;
@@ -255,9 +256,7 @@ export default function RepassesList() {
                   <Select value={formPagar.forma_repasse} onValueChange={(v) => setFormPagar(f => ({ ...f, forma_repasse: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="pix">PIX</SelectItem>
-                      <SelectItem value="transferencia">Transferência</SelectItem>
-                      <SelectItem value="dinheiro">Dinheiro</SelectItem>
+                      {FORMAS_REPASSE.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>

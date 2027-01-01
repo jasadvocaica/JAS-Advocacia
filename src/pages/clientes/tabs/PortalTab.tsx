@@ -127,22 +127,24 @@ export default function PortalTab({ clienteId, clienteNome }: Props) {
 
   const toggleFinanceiro = async (v: boolean) => {
     if (!vinculo) return;
-    const { error } = await supabase
+    const { data: gravou, error } = await supabase
       .from("cliente_usuarios")
       .update({ mostrar_financeiro: v })
-      .eq("id", vinculo.id);
-    if (error) { toast.error(error.message); return; }
+      .eq("id", vinculo.id)
+      .select("id");
+    if (error || !gravou?.length) { toast.error("Nada foi alterado", { description: error?.message ?? "Seu acesso não permite esta mudança. Peça à gestora." }); return; }
     setVinculo({ ...vinculo, mostrar_financeiro: v });
     toast.success(v ? "Financeiro liberado" : "Financeiro ocultado");
   };
 
   const toggleAtivo = async (v: boolean) => {
     if (!vinculo) return;
-    const { error } = await supabase
+    const { data: gravou, error } = await supabase
       .from("cliente_usuarios")
       .update({ ativo: v })
-      .eq("id", vinculo.id);
-    if (error) { toast.error(error.message); return; }
+      .eq("id", vinculo.id)
+      .select("id");
+    if (error || !gravou?.length) { toast.error("Nada foi alterado", { description: error?.message ?? "Seu acesso não permite esta mudança. Peça à gestora." }); return; }
     setVinculo({ ...vinculo, ativo: v });
     toast.success(v ? "Acesso reativado" : "Acesso suspenso");
   };

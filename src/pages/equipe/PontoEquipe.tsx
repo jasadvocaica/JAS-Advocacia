@@ -142,7 +142,12 @@ export default function PontoEquipe() {
   const salvarRegistro = async () => {
     const f = registroForm;
     if (!f.membro_id || !f.data) { toast.error("Selecione membro e data"); return; }
+    // Sem a jornada da pessoa, o banco supõe 8 horas e lança falta para quem faz menos.
+    const { data: jornada, error: jornadaErro } = await supabase
+      .from("gp_ponto_config").select("horas_diarias").eq("membro_id", f.membro_id).maybeSingle();
+    if (jornadaErro) { toast.error("Não foi possível ler a jornada", { description: jornadaErro.message }); return; }
     const payload = {
+      horas_esperadas: Number(jornada?.horas_diarias ?? 8),
       membro_id: f.membro_id,
       data: f.data,
       entrada: f.entrada || null,

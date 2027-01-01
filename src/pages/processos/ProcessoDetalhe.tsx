@@ -965,13 +965,6 @@ export default function ProcessoDetalhe() {
                 </Card>
               )}
 
-              <ItemFormDialog
-                open={ctrlOpen}
-                onOpenChange={(o) => { setCtrlOpen(o); if (!o) setCtrlEditando(null); }}
-                item={ctrlEditando}
-                prefill={proc ? { processoId: proc.id, clienteId: proc.cliente_id } : undefined}
-                onSaved={() => { void loadCtrlItens(); }}
-              />
             </TabsContent>
 
             {/* Financeiro */}
@@ -1062,6 +1055,15 @@ export default function ProcessoDetalhe() {
           </Tabs>
         </div>
       </div>
+
+      {/* Fora das abas: o botão "Próximo prazo" do topo também abre esta janela. */}
+      <ItemFormDialog
+        open={ctrlOpen}
+        onOpenChange={(o) => { setCtrlOpen(o); if (!o) setCtrlEditando(null); }}
+        item={ctrlEditando}
+        prefill={proc ? { processoId: proc.id, clienteId: proc.cliente_id } : undefined}
+        onSaved={() => { void loadCtrlItens(); }}
+      />
     </div>
   );
 }

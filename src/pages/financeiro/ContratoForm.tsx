@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { comRetry } from "@/lib/supabase-retry";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { BASES_CALCULO_EXITO, BASE_CALCULO_EXITO_PADRAO, opcaoValida } from "@/lib/opcoes-financeiro";
 
 interface Cliente { id: string; nome: string; }
 interface Processo { id: string; numero_cnj: string | null; tipo_acao: string | null; cliente_id: string; }
@@ -59,7 +60,7 @@ export default function ContratoForm() {
     total_parcelas: "1",
     dia_vencimento: "10",
     percentual_exito: "",
-    base_calculo_exito: "valor_recebido",
+    base_calculo_exito: BASE_CALCULO_EXITO_PADRAO,
     valor_exito_estimado: "",
     alta_probabilidade_exito: false,
     data_inicio_mensalidade: "",
@@ -123,7 +124,7 @@ export default function ContratoForm() {
           total_parcelas: data.total_parcelas?.toString() ?? "1",
           dia_vencimento: data.dia_vencimento?.toString() ?? "10",
           percentual_exito: data.percentual_exito?.toString() ?? "",
-          base_calculo_exito: data.base_calculo_exito ?? "valor_recebido",
+          base_calculo_exito: opcaoValida(BASES_CALCULO_EXITO, data.base_calculo_exito, BASE_CALCULO_EXITO_PADRAO),
           valor_exito_estimado: data.valor_exito_estimado?.toString() ?? "",
           alta_probabilidade_exito: data.alta_probabilidade_exito ?? false,
           data_inicio_mensalidade: data.data_inicio_mensalidade ?? "",
@@ -410,9 +411,7 @@ export default function ContratoForm() {
               <Select value={form.base_calculo_exito} onValueChange={(v) => set("base_calculo_exito", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="valor_recebido">Valor recebido</SelectItem>
-                  <SelectItem value="valor_causa">Valor da causa</SelectItem>
-                  <SelectItem value="valor_condenacao">Valor da condenação</SelectItem>
+                  {BASES_CALCULO_EXITO.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

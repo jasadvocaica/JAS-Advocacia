@@ -73,7 +73,7 @@ export default function RepassesPorParceiro() {
         base_calculo, percentual_aplicado, contrato_id, parceiro_id, cliente_id,
         parceiros:parceiro_id(nome),
         clientes:cliente_id(nome),
-        honorarios_contratos:contrato_id(titulo)
+        honorarios_contratos:contrato_id(tipo)
       `)
       .order("criado_em", { ascending: false });
 
@@ -96,7 +96,7 @@ export default function RepassesPorParceiro() {
       cliente_id: r.cliente_id,
       parceiro_nome: r.parceiros?.nome ?? "—",
       cliente_nome: r.clientes?.nome ?? "—",
-      contrato_titulo: r.honorarios_contratos?.titulo ?? null,
+      contrato_titulo: r.honorarios_contratos?.tipo ? `Contrato ${r.honorarios_contratos.tipo}` : null,
     })));
     setLoading(false);
   };

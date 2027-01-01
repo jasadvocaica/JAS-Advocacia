@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { comRetry } from "@/lib/supabase-retry";
+import { FORMAS_PAGAMENTO, TIPOS_PAGAMENTO, opcaoValida } from "@/lib/opcoes-financeiro";
 
 interface Props {
   open: boolean;
@@ -71,7 +72,12 @@ export function RegistrarPagamentoDialog({ open, onOpenChange, contratoId, clien
   const { clear: clearDraft } = useFormDraft(draftKey, form, {
     enabled: open,
     hasContent: (v) => Boolean(v.valor_recebido || v.observacao),
-    onRestore: (d) => setForm((f) => ({ ...f, ...d })),
+    onRestore: (d) => setForm((f) => ({
+      ...f,
+      ...d,
+      forma_pagamento: opcaoValida(FORMAS_PAGAMENTO, d.forma_pagamento, "pix"),
+      tipo_pagamento: opcaoValida(TIPOS_PAGAMENTO, d.tipo_pagamento, "regular"),
+    })),
   });
 
   const handleSubmit = async () => {
@@ -124,12 +130,7 @@ export function RegistrarPagamentoDialog({ open, onOpenChange, contratoId, clien
               <Select value={form.forma_pagamento} onValueChange={(v) => set("forma_pagamento", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pix">PIX</SelectItem>
-                  <SelectItem value="transferencia">Transferência</SelectItem>
-                  <SelectItem value="boleto">Boleto</SelectItem>
-                  <SelectItem value="dinheiro">Dinheiro</SelectItem>
-                  <SelectItem value="cartao">Cartão</SelectItem>
-                  <SelectItem value="cheque">Cheque</SelectItem>
+                  {FORMAS_PAGAMENTO.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -138,10 +139,7 @@ export function RegistrarPagamentoDialog({ open, onOpenChange, contratoId, clien
               <Select value={form.tipo_pagamento} onValueChange={(v) => set("tipo_pagamento", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="regular">Regular</SelectItem>
-                  <SelectItem value="exito">Êxito</SelectItem>
-                  <SelectItem value="adiantamento">Adiantamento</SelectItem>
-                  <SelectItem value="acordo">Acordo</SelectItem>
+                  {TIPOS_PAGAMENTO.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

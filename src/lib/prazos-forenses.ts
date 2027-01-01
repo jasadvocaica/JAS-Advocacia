@@ -1,3 +1,8 @@
+import { FERIADOS_CAPITAIS_2027 } from "./feriados-capitais";
+import { calendario2027, comarcaDoProcesso, foroDoProcesso, nomeDoForo, tribunal, type Foro } from "./tribunais";
+
+export { comarcaDoProcesso, foroDoProcesso, nomeDoForo, type Foro };
+
 /**
  * Contagem de prazos: dias úteis, feriados por tribunal, recesso forense e INSS.
  *
@@ -8,22 +13,14 @@
  * - CPC, arts. 219 (só dias úteis), 220 (suspensão de 20/12 a 20/1) e 224 (exclui o começo,
  *   inclui o fim, publicação no dia útil seguinte à disponibilização, meio expediente).
  * - CLT, art. 775-A (mesma suspensão na Justiça do Trabalho).
- * - Lei 5.010/1966, art. 62 (feriados da Justiça Federal).
+ * - Lei 5.010/1966, art. 62 (feriados da Justiça Federal e dos tribunais superiores).
+ * - Lei 1.408/1951, art. 5º (terça-feira de Carnaval, em todo o Judiciário).
  * - Ato Conjunto TST.CSJT.GP 82/2026 (21 e 22/01/2027, só Justiça do Trabalho).
- * - Portaria TJMT 1708/2026-PRES (calendário 2027, datas divulgadas pela imprensa).
+ * - Calendário de 2027 de cada tribunal, com a fonte: calendarios-2027.ts.
  * - Lei 9.784/1999, art. 66 (processo administrativo, INSS: dias corridos, sem recesso).
  */
 
-export type Foro = "tjmt" | "trf1" | "trt23" | "outro" | "inss";
 export type MarcoInicial = "ciencia" | "disponibilizacao";
-
-export const FORO_LABELS: Record<Foro, string> = {
-  tjmt: "Justiça Estadual (TJMT)",
-  trf1: "Justiça Federal (TRF1)",
-  trt23: "Justiça do Trabalho (TRT23)",
-  outro: "Outro tribunal",
-  inss: "INSS ou outro órgão administrativo",
-};
 
 export interface FeriadoCadastrado {
   data: string;
@@ -57,6 +54,10 @@ export interface ResultadoPrazo {
   passouPeloRecesso: boolean;
   /** Feriados em dia de semana que ficaram fora da conta. */
   pulados: DiaParado[];
+  /** Dias dentro do prazo que podem não ter expediente. Contei como dias normais. */
+  aConferir: DiaParado[];
+  /** Para onde o prazo iria se nenhum desses dias tivesse expediente. */
+  dataSeConfirmar: string | null;
   avisos: string[];
 }
 
@@ -104,20 +105,21 @@ export function feriadosNacionais(ano: number): DiaParado[] {
   ];
 }
 
+const doAno = (ano: number, dias: Record<string, string> = {}): DiaParado[] =>
+  Object.entries(dias).map(([dia, motivo]) => ({ data: `${ano}-${dia}`, motivo }));
+
+const ehJustica = (foro: Foro) => foro !== "inss";
+
 /** Dias sem expediente confirmados em lei ou em ato do tribunal. Estes estendem o prazo. */
 export function diasParadosDoForo(foro: Foro, ano: number): DiaParado[] {
   const dias = feriadosNacionais(ano);
-  if (foro === "inss" || foro === "outro") return dias;
-
+  if (!ehJustica(foro)) return dias;
   const p = pascoa(ano);
-  const carnaval = [
-    { data: somarDias(p, -48), motivo: "Carnaval" },
-    { data: somarDias(p, -47), motivo: "Carnaval" },
-  ];
-  if (foro === "trf1" || foro === "trt23") {
-    // Lei 5.010/1966, art. 62. O TRT23 publica os mesmos dias no calendário dele.
+  dias.push({ data: somarDias(p, -47), motivo: "Carnaval" });
+  const ramo = tribunal(foro)?.ramo;
+  if (ramo === "federal" || ramo === "superior") {
     dias.push(
-      ...carnaval,
+      { data: somarDias(p, -48), motivo: "Carnaval" },
       { data: somarDias(p, -4), motivo: "Semana Santa" },
       { data: somarDias(p, -3), motivo: "Semana Santa" },
       { data: `${ano}-08-11`, motivo: "Dia do Advogado" },
@@ -125,44 +127,45 @@ export function diasParadosDoForo(foro: Foro, ano: number): DiaParado[] {
       { data: `${ano}-12-08`, motivo: "Dia da Justiça" },
     );
   }
-  if (foro === "tjmt") {
-    dias.push(...carnaval);
-    if (ano === 2027) {
-      dias.push(
-        { data: "2027-03-25", motivo: "Semana Santa" },
-        { data: "2027-05-27", motivo: "Corpus Christi" },
-        { data: "2027-05-28", motivo: "Ponto facultativo do TJMT" },
-        { data: "2027-12-08", motivo: "Dia da Justiça" },
-      );
+  if (ano === 2027) dias.push(...doAno(ano, calendario2027(foro)?.parados));
+  return dias;
+}
+
+/** Dias em que o tribunal costuma parar, mas que não confirmei. Não estendem: viram aviso. */
+export function diasAConferir(foro: Foro, ano: number, comarca?: string | null): DiaParado[] {
+  const p = pascoa(ano);
+  const corpus = { data: somarDias(p, 60), motivo: "Corpus Christi" };
+  if (!ehJustica(foro)) {
+    return [{ data: somarDias(p, -48), motivo: "Carnaval" }, { data: somarDias(p, -47), motivo: "Carnaval" }, corpus];
+  }
+  const doTribunal = ano === 2027 ? calendario2027(foro)?.aConferir : undefined;
+  const dias = doTribunal ? doAno(ano, doTribunal) : [
+    { data: somarDias(p, -48), motivo: "Carnaval" },
+    { data: somarDias(p, -46), motivo: "Quarta-feira de Cinzas" },
+    { data: somarDias(p, -4), motivo: "Semana Santa" },
+    { data: somarDias(p, -3), motivo: "Quinta-feira Santa" },
+    corpus,
+    { data: `${ano}-08-11`, motivo: "Dia do Advogado" },
+    { data: `${ano}-10-28`, motivo: "Dia do Servidor" },
+    { data: `${ano}-11-01`, motivo: "Todos os Santos" },
+    { data: `${ano}-12-08`, motivo: "Dia da Justiça" },
+  ];
+  // Feriado da capital: só um aviso, porque é o fórum que decide se fecha.
+  const ufs = tribunal(foro)?.ufs ?? [];
+  if (ano === 2027 && comarca) {
+    for (const f of FERIADOS_CAPITAIS_2027) {
+      const data = `${ano}-${f.dia}`;
+      if (ufs.includes(f.uf) && mesmaCidade(comarca, f.cidade) && !dias.some((d) => d.data === data)) {
+        dias.push({ data, motivo: `${f.motivo}, em ${f.cidade}` });
+      }
     }
   }
   return dias;
 }
 
-/** Dias em que o tribunal costuma parar, mas que não confirmei. Não estendem: viram aviso. */
-export function diasAConferir(foro: Foro, ano: number): DiaParado[] {
-  const p = pascoa(ano);
-  const corpus = { data: somarDias(p, 60), motivo: "Corpus Christi" };
-  const servidor = { data: `${ano}-10-28`, motivo: "Dia do Servidor" };
-  const carnaval = [
-    { data: somarDias(p, -48), motivo: "Carnaval" },
-    { data: somarDias(p, -47), motivo: "Carnaval" },
-  ];
-  switch (foro) {
-    case "trf1": return [corpus, servidor];
-    case "trt23": return [{ data: somarDias(p, -46), motivo: "Quarta-feira de Cinzas" }, corpus, servidor];
-    case "tjmt": return ano === 2027
-      ? [{ data: "2027-08-11", motivo: "Dia do Advogado" }, servidor, { data: "2027-11-01", motivo: "véspera de Finados" }]
-      : [{ data: somarDias(p, -3), motivo: "Semana Santa" }, corpus, { data: `${ano}-08-11`, motivo: "Dia do Advogado" }, servidor, { data: `${ano}-12-08`, motivo: "Dia da Justiça" }];
-    case "outro": return [...carnaval, { data: somarDias(p, -3), motivo: "Semana Santa" }, corpus, { data: `${ano}-08-11`, motivo: "Dia do Advogado" }, servidor, { data: `${ano}-12-08`, motivo: "Dia da Justiça" }];
-    default: return [...carnaval, corpus];
-  }
-}
-
 /** Expediente reduzido: não começa nem termina prazo nesse dia, mas ele conta no meio (CPC, 224, § 1º). */
-function meioExpediente(foro: Foro, iso: string): boolean {
-  return foro !== "inss" && iso === somarDias(pascoa(Number(iso.slice(0, 4))), -46);
-}
+const meioExpediente = (foro: Foro, iso: string): string | undefined =>
+  iso.startsWith("2027") ? calendario2027(foro)?.meioExpediente?.[iso.slice(5)] : undefined;
 
 /** Suspensão geral dos prazos: 20/12 a 20/1. */
 export function noRecesso(iso: string): boolean {
@@ -172,39 +175,43 @@ export function noRecesso(iso: string): boolean {
 /** Recesso com o fórum fechado: 20/12 a 6/1. */
 const forumFechado = (iso: string) => iso.slice(5, 10) >= "12-20" || iso.slice(5, 10) <= "01-06";
 
-const SUSPENSOES_EXTRAS: Partial<Record<Foro, DiaParado[]>> = {
-  trt23: [
-    { data: "2027-01-21", motivo: "Suspensão do TST em toda a Justiça do Trabalho" },
-    { data: "2027-01-22", motivo: "Suspensão do TST em toda a Justiça do Trabalho" },
-  ],
+const SUSPENSAO_TRABALHO: DiaParado[] = ["2027-01-21", "2027-01-22"]
+  .map((data) => ({ data, motivo: "Suspensão do TST em toda a Justiça do Trabalho" }));
+const suspensoesExtras = (foro: Foro) =>
+  foro === "tst" || tribunal(foro)?.ramo === "trabalho" ? SUSPENSAO_TRABALHO : [];
+
+/** Tribunais superiores: férias dos ministros. Não somo, porque a regra tem exceções; a tela avisa. */
+const FERIAS_MINISTROS: Record<Foro, { nome: string; julho: boolean }> = {
+  stj: { nome: "STJ", julho: true }, stf: { nome: "STF", julho: true }, tse: { nome: "TSE", julho: false }, tst: { nome: "TST", julho: true },
 };
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+const mesmaCidade = (comarca: string, cidade: string) => {
+  const escapada = semAcento(cidade).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z])${escapada}([^a-z]|$)`).test(semAcento(comarca));
+};
 
 /** Feriado cadastrado pela gestora que vale para este prazo. Recesso do escritório nunca estende prazo. */
 function cadastradoVale(f: FeriadoCadastrado, foro: Foro, comarca?: string | null): boolean {
   if (f.tipo === "escritorio" || foro === "inss") return false;
   // O seed antigo marca Carnaval e Corpus Christi como nacionais: por lei não são, o tribunal decide.
   if (f.tipo === "nacional" || !f.tipo) return false;
-  if (f.tipo === "estadual") return foro !== "outro" && (!f.uf || f.uf.toUpperCase() === "MT");
-  if (f.tipo === "municipal") return Boolean(f.cidade && comarca && semAcento(comarca).includes(semAcento(f.cidade)));
+  const t = tribunal(foro);
+  const uf = (f.uf || "MT").toUpperCase();
+  // "Conferi" na tela de calendários grava a sigla do tribunal no lugar do estado.
+  if (f.tipo === "estadual") return Boolean(t) && (uf === t!.sigla.toUpperCase() || (t!.ufs.length === 1 && t!.ufs[0] === uf));
+  if (f.tipo === "municipal") {
+    return Boolean(f.cidade && comarca && mesmaCidade(comarca, f.cidade)) && (!f.uf || !t || !t.ufs.length || t.ufs.includes(uf));
+  }
   return false;
-}
-
-/** Descobre onde corre o prazo pelo número do processo (padrão do CNJ). */
-export function foroDoProcesso(numeroCnj?: string | null): Foro | null {
-  const n = (numeroCnj ?? "").replace(/\D/g, "");
-  if (n.length !== 20) return null;
-  const trecho = n.slice(13, 16);
-  if (trecho === "811") return "tjmt";
-  if (trecho === "401") return "trf1";
-  if (trecho === "523") return "trt23";
-  return "outro";
 }
 
 const LIMITE_DIAS = 4000;
 
-export function calcularPrazo(e: EntradaPrazo): ResultadoPrazo {
+type Conta = Omit<ResultadoPrazo, "aConferir" | "dataSeConfirmar">;
+
+/** Faz a conta. `tambemParados` serve para saber até onde o prazo iria se os dias em dúvida parassem. */
+function contar(e: EntradaPrazo, tambemParados: DiaParado[] = []): Conta & { inicio: string; semExpediente: (iso: string) => boolean } {
   if (!/^\d{4}-\d{2}-\d{2}/.test(e.data)) throw new Error("Informe a data de início do prazo.");
   if (!Number.isInteger(e.dias) || e.dias <= 0) throw new Error("Informe a quantidade de dias do prazo.");
 
@@ -216,6 +223,7 @@ export function calcularPrazo(e: EntradaPrazo): ResultadoPrazo {
       for (const f of e.feriados ?? []) {
         if (f.data.startsWith(String(ano)) && cadastradoVale(f, e.foro, e.comarca)) mapa.set(f.data.slice(0, 10), f.descricao);
       }
+      for (const d of tambemParados) if (d.data.startsWith(String(ano))) mapa.set(d.data, d.motivo);
       cache.set(ano, mapa);
     }
     return mapa;
@@ -257,7 +265,7 @@ export function calcularPrazo(e: EntradaPrazo): ResultadoPrazo {
       avisos.push("Este tipo de prazo corre em dias seguidos e não para no recesso.");
     }
   } else {
-    const extras = new Map((SUSPENSOES_EXTRAS[e.foro] ?? []).map((d) => [d.data, d.motivo]));
+    const extras = new Map(suspensoesExtras(e.foro).map((d) => [d.data, d.motivo]));
     const suspenso = (iso: string) => !e.correNoRecesso && (noRecesso(iso) || extras.has(iso));
     let contados = 0;
     let atual = base;
@@ -272,8 +280,9 @@ export function calcularPrazo(e: EntradaPrazo): ResultadoPrazo {
       const motivo = feriado(atual);
       if (motivo) { pulados.push({ data: atual, motivo }); continue; }
       const ultimo = contados + 1 === e.dias;
-      if ((contados === 0 || ultimo) && meioExpediente(e.foro, atual)) {
-        pulados.push({ data: atual, motivo: "Quarta-feira de Cinzas, meio expediente" });
+      const meio = meioExpediente(e.foro, atual);
+      if (meio && (contados === 0 || ultimo)) {
+        pulados.push({ data: atual, motivo: `${meio}, meio expediente` });
         continue;
       }
       contados++;
@@ -284,29 +293,54 @@ export function calcularPrazo(e: EntradaPrazo): ResultadoPrazo {
     if (e.correNoRecesso) avisos.push("Você marcou que este prazo corre no recesso. Só feriados e fins de semana ficaram de fora.");
   }
 
-  // Dias que podem estar parados e não entraram na conta: a pessoa confere no tribunal.
-  const inicio = somarDias(base, 1);
+  return { dataFinal, primeiroDia, passouPeloRecesso, pulados, avisos, inicio: somarDias(base, 1), semExpediente };
+}
+
+export function calcularPrazo(e: EntradaPrazo): ResultadoPrazo {
+  const { inicio, semExpediente, ...conta } = contar(e);
+  const { dataFinal, avisos } = conta;
   const anoIni = Number(inicio.slice(0, 4)), anoFim = Number(dataFinal.slice(0, 4));
+  const aConferir: DiaParado[] = [];
+  let dataSeConfirmar: string | null = null;
+
+  // Dias que podem estar parados e não entraram na conta: a pessoa confere no tribunal.
   if (e.diasUteis || e.foro === "inss") {
-    const duvidas: DiaParado[] = [];
-    for (let ano = anoIni; ano <= anoFim; ano++) {
-      for (const d of diasAConferir(e.foro, ano)) {
-        const dentro = e.foro === "inss" ? d.data === dataFinal : d.data >= inicio && d.data <= dataFinal;
-        if (dentro && !semExpediente(d.data) && (e.correNoRecesso || !noRecesso(d.data))) duvidas.push(d);
-      }
-    }
-    if (duvidas.length) {
-      avisos.push(`Confira se há expediente em ${duvidas.map((d) => `${dataCurta(d.data)} (${d.motivo})`).join(", ")}. Contei como dia normal.`);
+    const todas: DiaParado[] = [];
+    for (let ano = anoIni; ano <= anoFim + 1; ano++) todas.push(...diasAConferir(e.foro, ano, e.comarca));
+    const duvidas = todas
+      .filter((d) => !semExpediente(d.data) && (e.foro === "inss" || e.correNoRecesso || !noRecesso(d.data)))
+      .sort((a, b) => a.data.localeCompare(b.data));
+    aConferir.push(...duvidas.filter((d) => e.foro === "inss" ? d.data === dataFinal : d.data >= inicio && d.data <= dataFinal));
+    if (aConferir.length) {
+      dataSeConfirmar = contar(e, duvidas).dataFinal;
+      avisos.push(
+        `Confira se há expediente em ${aConferir.map((d) => `${dataCurta(d.data)} (${d.motivo})`).join(", ")}. Contei como dia normal.`
+        + (dataSeConfirmar > dataFinal ? ` Se o tribunal parar, o prazo pode ir até ${dataCurta(dataSeConfirmar)}.` : ""),
+      );
     }
     if (e.foro !== "inss" && (anoFim < 2026 || anoFim > 2027)) {
       avisos.push(`O calendário do tribunal de ${anoFim} ainda não está no sistema. Usei só os feriados previstos em lei.`);
+    } else if (e.foro !== "inss" && anoFim === 2027 && dataFinal > "2027-01-20" && tribunal(e.foro)
+      && (calendario2027(e.foro)?.situacao ?? "sem_calendario") === "sem_calendario") {
+      avisos.push("Não achei o calendário de 2027 deste tribunal. Usei só os feriados previstos em lei.");
     }
   }
-  if (e.foro === "outro" && e.diasUteis) {
-    avisos.push("Só usei os feriados nacionais e o recesso. Confira o calendário do tribunal.");
+  const ferias = FERIAS_MINISTROS[e.foro];
+  if (ferias && e.diasUteis && !e.correNoRecesso) {
+    const passaPor = (de: string, ate: string) => inicio <= ate && dataFinal >= de;
+    const periodos = [
+      ...(passaPor(`${anoFim}-01-21`, `${anoFim}-01-31`) ? ["de 21 a 31/01"] : []),
+      ...(ferias.julho && passaPor(`${anoFim}-07-02`, `${anoFim}-07-31`) ? ["de 2 a 31/07"] : []),
+    ];
+    if (periodos.length) {
+      avisos.push(`No ${ferias.nome}, o prazo também pode parar nas férias dos ministros, ${periodos.join(" e ")}. Contei como dias normais: confira no tribunal.`);
+    }
+  }
+  if (!tribunal(e.foro) && e.foro !== "inss" && e.diasUteis) {
+    avisos.push("Só usei os feriados previstos em lei e o recesso. Confira o calendário do tribunal.");
   }
 
-  return { dataFinal, primeiroDia, passouPeloRecesso, pulados, avisos };
+  return { ...conta, aConferir, dataSeConfirmar };
 }
 
 /** Meta interna da equipe: volta N dias úteis a partir do prazo. */
@@ -341,6 +375,8 @@ export interface PrazoParaRevisar {
   recalculada: string;
   /** A data lançada fica depois da recalculada: risco de perder o prazo. */
   risco: boolean;
+  /** A data lançada só vale se o tribunal parar nestes dias, que ninguém confirmou ainda. */
+  dependeDe: DiaParado[];
   foro: Foro;
 }
 
@@ -351,12 +387,14 @@ export function prazosParaRevisar(itens: PrazoLancado[], hoje: string, feriados:
     if (["concluido", "cancelado"].includes(item.status)) continue;
     if (!item.data_intimacao || !item.data_prazo_judicial || !item.tipoPrazo?.dias_uteis || item.tipoPrazo.dias <= 0) continue;
     const foro = foroDoProcesso(item.numero_cnj) ?? "outro";
-    const { dataFinal } = calcularPrazo({
-      data: item.data_intimacao, dias: item.tipoPrazo.dias, diasUteis: true, foro, comarca: item.comarca, feriados,
+    const { dataFinal, dataSeConfirmar, aConferir } = calcularPrazo({
+      data: item.data_intimacao, dias: item.tipoPrazo.dias, diasUteis: true, foro, feriados,
+      comarca: item.comarca || comarcaDoProcesso(item.numero_cnj),
     });
     const lancada = item.data_prazo_judicial.slice(0, 10);
     if (lancada === dataFinal || (lancada < hoje && dataFinal < hoje)) continue;
-    lista.push({ item, lancada, recalculada: dataFinal, risco: lancada > dataFinal, foro });
+    const dependeDe = lancada > dataFinal && dataSeConfirmar && lancada <= dataSeConfirmar ? aConferir : [];
+    lista.push({ item, lancada, recalculada: dataFinal, risco: lancada > dataFinal, dependeDe, foro });
   }
   return lista.sort((a, b) => Number(b.risco) - Number(a.risco) || a.lancada.localeCompare(b.lancada));
 }

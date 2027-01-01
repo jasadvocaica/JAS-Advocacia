@@ -58,6 +58,8 @@ export default function Conciliacao() {
   const [loading, setLoading] = useState(true);
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
   const [parcelas, setParcelas] = useState<Parcela[]>([]);
+  // Pagamentos das parcelas listadas, em qualquer data: parcela de dezembro paga em janeiro está baixada.
+  const [pagamentosDasParcelas, setPagamentosDasParcelas] = useState<Pagamento[]>([]);
   const [corrigindo, setCorrigindo] = useState<string | null>(null);
 
   async function carregar() {
@@ -75,6 +77,16 @@ export default function Conciliacao() {
       ]);
       if (pagRes.error) throw pagRes.error;
       if (parRes.error) throw parRes.error;
+      const ids = ((parRes.data ?? []) as { id: string }[]).map((p) => p.id);
+      const vinculados: Pagamento[] = [];
+      for (let i = 0; i < ids.length; i += 100) {
+        const { data, error } = await supabase.from("honorarios_pagamentos")
+          .select("id, contrato_id, parcela_id, cliente_id, data_pagamento, valor_recebido, tipo_pagamento, cliente:cliente_id(nome)")
+          .in("parcela_id", ids.slice(i, i + 100));
+        if (error) throw error;
+        vinculados.push(...((data ?? []) as any));
+      }
+      setPagamentosDasParcelas(vinculados);
       setPagamentos((pagRes.data ?? []) as any);
       setParcelas((parRes.data ?? []) as any);
     } catch (e: any) {
@@ -96,15 +108,13 @@ export default function Conciliacao() {
   const analise = useMemo(() => {
     const pagsPorParcela = new Map<string, Pagamento[]>();
     const pagamentosOrfaos: Pagamento[] = [];
-    for (const p of pagamentos) {
-      if (p.parcela_id) {
-        const arr = pagsPorParcela.get(p.parcela_id) ?? [];
-        arr.push(p);
-        pagsPorParcela.set(p.parcela_id, arr);
-      } else {
-        pagamentosOrfaos.push(p);
-      }
+    for (const p of pagamentosDasParcelas) {
+      if (!p.parcela_id) continue;
+      const arr = pagsPorParcela.get(p.parcela_id) ?? [];
+      arr.push(p);
+      pagsPorParcela.set(p.parcela_id, arr);
     }
+    for (const p of pagamentos) if (!p.parcela_id) pagamentosOrfaos.push(p);
 
     const baixadasSemPagamento: Inconsistencia[] = [];
     const pagasNaoBaixadas: Inconsistencia[] = [];
@@ -127,7 +137,7 @@ export default function Conciliacao() {
     }
 
     return { baixadasSemPagamento, pagasNaoBaixadas, divergenciaValor, pagamentosOrfaos };
-  }, [pagamentos, parcelas]);
+  }, [pagamentos, pagamentosDasParcelas, parcelas]);
 
   async function marcarComoPaga(parcelaId: string) {
     setCorrigindo(parcelaId);

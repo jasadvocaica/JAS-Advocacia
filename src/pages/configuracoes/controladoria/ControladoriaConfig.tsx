@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Clock, Bell, CalendarDays, Save } from "lucide-react";
 import { useConfiguracoes } from "@/hooks/useConfiguracoes";
 import { dataCurta, feriadosNacionais } from "@/lib/prazos-forenses";
+import { CalendarioTribunais } from "./CalendarioTribunais";
 import { FeriadosLocais } from "./FeriadosLocais";
 
 interface HorarioTrabalho {
@@ -48,6 +49,9 @@ export default function ControladoriaConfig() {
     fuso_horario: "America/Cuiaba",
   });
 
+  // As duas listas gravam na mesma tabela: quando uma muda, a outra recarrega.
+  const [versao, setVersao] = useState(0);
+  const mudou = () => setVersao((v) => v + 1);
   const [alertas, setAlertas] = useState<Record<string, AlertaPrazo>>({});
 
   useEffect(() => {
@@ -224,7 +228,8 @@ export default function ControladoriaConfig() {
         </CardContent>
       </Card>
 
-      <FeriadosLocais />
+      <CalendarioTribunais versao={versao} onMudou={mudou} />
+      <FeriadosLocais versao={versao} onMudou={mudou} />
     </div>
   );
 }

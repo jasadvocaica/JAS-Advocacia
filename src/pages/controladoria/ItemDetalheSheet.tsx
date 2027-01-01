@@ -124,15 +124,18 @@ export default function ItemDetalheSheet({ itemId, onOpenChange, onEdit, onChang
         return;
       }
       // Busca cliente e processo separadamente (tolerante a RLS)
-      const [cli, proc] = await Promise.all([
+      const [cli, proc, resp] = await Promise.all([
         (it as any).cliente_id
           ? supabase.from("clientes").select("id, nome").eq("id", (it as any).cliente_id).maybeSingle()
           : Promise.resolve({ data: null }),
         (it as any).processo_id
           ? supabase.from("processos").select("id, numero_cnj, tipo_acao").eq("id", (it as any).processo_id).maybeSingle()
           : Promise.resolve({ data: null }),
+        (it as any).responsavel_id
+          ? supabase.from("profiles").select("id, nome").eq("id", (it as any).responsavel_id).maybeSingle()
+          : Promise.resolve({ data: null }),
       ]);
-      setItem({ ...(it as any), cliente: cli.data, processo: proc.data } as ControladoriaItem);
+      setItem({ ...(it as any), cliente: cli.data, processo: proc.data, responsavel: resp.data } as ControladoriaItem);
     } catch (e: any) {
       toast.error("Erro inesperado ao carregar o item");
       setItem(null);
@@ -278,7 +281,7 @@ export default function ItemDetalheSheet({ itemId, onOpenChange, onEdit, onChang
         {item.data_intimacao && (
           <div>
             <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Intimação</p>
-            <p>{formatDateTime(item.data_intimacao)}</p>
+            <p>{formatDate(item.data_intimacao)}</p>
           </div>
         )}
         {item.vara && (
