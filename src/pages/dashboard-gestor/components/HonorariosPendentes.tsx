@@ -1,3 +1,4 @@
+import { diasAte } from "@/lib/format";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,11 +9,6 @@ const fmtBR = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fmtData = (s: string) =>
   new Date(s + "T00:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-
-function diasAte(s: string) {
-  const d = new Date(s + "T00:00:00");
-  return Math.floor((d.getTime() - Date.now()) / 86_400_000);
-}
 
 interface Props {
   itens: HonorarioPendente[];

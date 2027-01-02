@@ -23,7 +23,7 @@ import {
 import { Plus, Search, Eye, Pencil, Trash2, Briefcase, Scale, Wifi, WifiOff, Wand2, RefreshCw, ArrowUpDown, ArrowUp, ArrowDown, LayoutGrid, List, X } from "lucide-react";
 import { ProcessosKanban } from "./ProcessosKanban";
 import { Checkbox } from "@/components/ui/checkbox";
-import { formatBRL, formatCNJ } from "@/lib/format";
+import { formatBRL, formatCNJ, formatDate } from "@/lib/format";
 import { textoLegivelPublicacao } from "@/lib/publicacao-texto";
 import { TRIBUNAIS } from "@/lib/datajud";
 import type { ProcessoListItem, ProcessoStatus } from "./types";
@@ -498,7 +498,7 @@ export default function ProcessosList() {
                 </div>
                 {p.ultimo_andamento && (
                   <div className="mt-1 text-xs">
-                    <span className="text-muted-foreground">{new Date(p.ultimo_andamento.data).toLocaleDateString("pt-BR")}: </span>
+                    <span className="text-muted-foreground">{formatDate(p.ultimo_andamento.data)}: </span>
                     <span className="line-clamp-2">{p.ultimo_andamento.descricao ?? "—"}</span>
                   </div>
                 )}
@@ -587,7 +587,7 @@ export default function ProcessosList() {
                 <TableCell className="text-xs max-w-[220px]">
                   {p.ultimo_andamento ? (
                     <div title={p.ultimo_andamento.descricao ?? ""}>
-                      <div className="text-muted-foreground">{new Date(p.ultimo_andamento.data).toLocaleDateString("pt-BR")}</div>
+                      <div className="text-muted-foreground">{formatDate(p.ultimo_andamento.data)}</div>
                       <div className="truncate max-w-[200px]">{p.ultimo_andamento.descricao ?? "—"}</div>
                     </div>
                   ) : <span className="text-muted-foreground">—</span>}

@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Calendar, AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { formatDate } from "@/lib/format";
+import { formatDate, diasAte } from "@/lib/format";
 import type { PortalParceiroContext } from "../PortalParceiroLayout";
 
 export default function PrazosParceiro() {
@@ -56,7 +56,7 @@ export default function PrazosParceiro() {
       ) : (
         <div className="space-y-4">
           {Array.from(grupos.entries()).map(([dia, itens]) => {
-            const dDays = Math.ceil((new Date(dia).getTime() - Date.now()) / 86400000);
+            const dDays = diasAte(dia);
             const venceu = dDays < 0;
             return (
               <Card key={dia} className={`overflow-hidden ${venceu ? "border-destructive/40" : ""}`}>

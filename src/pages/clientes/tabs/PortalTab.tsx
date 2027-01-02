@@ -4,6 +4,7 @@
 // - Toggle "Mostrar financeiro" no portal
 // - Lista processos do cliente com switch de visibilidade (cliente_portal_processos)
 // - Lista contratos com switch (quando mostrar_financeiro está ligado)
+import { formatDate } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -486,7 +487,7 @@ function AndamentosLiberacao({
                             {andamentos.map(a => (
                               <div key={a.id} className="flex items-start justify-between gap-3 py-1.5 border-b border-border/30 last:border-0">
                                 <div className="text-sm min-w-0 flex-1">
-                                  <p className="text-xs text-muted-foreground">{new Date(a.data).toLocaleDateString("pt-BR")}</p>
+                                  <p className="text-xs text-muted-foreground">{formatDate(a.data)}</p>
                                   <p className="text-xs whitespace-pre-wrap line-clamp-3">{a.descricao}</p>
                                 </div>
                                 <Switch checked={a.visivel} onCheckedChange={(v) => toggleAndamento(a, v)} />

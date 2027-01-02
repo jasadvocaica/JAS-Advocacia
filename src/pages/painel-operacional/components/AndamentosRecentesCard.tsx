@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -83,7 +84,7 @@ export function AndamentosRecentesCard({ profileId }: { profileId: string | null
                 <div className="text-xs text-muted-foreground">
                   {a.processo?.numero_cnj ?? "Processo"}
                   {a.processo?.cliente?.nome && ` · ${a.processo.cliente.nome}`} ·{" "}
-                  {new Date(a.data).toLocaleDateString("pt-BR")}
+                  {formatDate(a.data)}
                 </div>
               </li>
             );

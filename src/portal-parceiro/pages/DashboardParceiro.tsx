@@ -24,7 +24,7 @@ import {
   Info,
   X,
 } from "lucide-react";
-import { formatBRL, formatDate } from "@/lib/format";
+import { formatBRL, formatDate, diasAte } from "@/lib/format";
 import { toast } from "sonner";
 import type { PortalParceiroContext } from "../PortalParceiroLayout";
 
@@ -199,7 +199,7 @@ export default function DashboardParceiro() {
 
   const SaudacaoIcon = saudacao.Icon;
   const audDias = data.proximaAudiencia
-    ? Math.ceil((new Date(data.proximaAudiencia.data_vencimento).getTime() - Date.now()) / 86400000)
+    ? diasAte(data.proximaAudiencia.data_vencimento)
     : null;
 
   return (

@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Briefcase, Loader2, Search, AlertTriangle, ArrowUpDown, PlusCircle } from "lucide-react";
 import { Toggle } from "@/components/ui/toggle";
-import { formatDate } from "@/lib/format";
+import { formatDate, diasAte } from "@/lib/format";
 import type { PortalParceiroContext } from "../PortalParceiroLayout";
 import { rotuloArea } from "@/lib/catalogo-servicos";
 
@@ -79,7 +79,7 @@ export default function ProcessosParceiro() {
 
   const calcularRisco = (vencimento?: string) => {
     if (!vencimento) return { nivel: "baixo", label: "🟢", desc: "Sem prazo iminente", dias: Infinity };
-    const dias = Math.ceil((new Date(vencimento).getTime() - Date.now()) / 86400000);
+    const dias = diasAte(vencimento);
     if (dias <= 3) return { nivel: "alto", label: "🔴", desc: "Prazo nos próximos 3 dias", dias };
     if (dias <= 7) return { nivel: "medio", label: "🟡", desc: "Prazo nos próximos 7 dias", dias };
     return { nivel: "baixo", label: "🟢", desc: "Sem prazo iminente", dias };
@@ -101,7 +101,7 @@ export default function ProcessosParceiro() {
       if (apenasCriticos) {
         const venc = prazos.get(p.id);
         if (!venc) return false;
-        const dias = Math.ceil((new Date(venc).getTime() - Date.now()) / 86400000);
+        const dias = diasAte(venc);
         if (dias > 3) return false;
       }
       return true;

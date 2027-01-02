@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatBRL, formatDate, formatCNJ } from "@/lib/format";
+import { formatBRL, formatDate, formatCNJ, diasAte } from "@/lib/format";
 import { ehPautaMarketing } from "@/lib/pautas-marketing";
 import { agruparTarefasPorProcesso } from "@/lib/agrupar-tarefas";
 import { AREA_LABEL } from "@/lib/catalogo-servicos";
@@ -771,7 +771,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
           ) : (
             <div className="space-y-1.5">
               {tarefasAtrasadas.map((p: any) => {
-                const diff = Math.floor((Date.now() - new Date(p.data_vencimento).getTime()) / 86400000);
+                const diff = -diasAte(p.data_vencimento);
                 const grave = diff >= 3 || p.prioridade === "urgente";
                 return (
                   <Link
@@ -809,7 +809,7 @@ function DashboardGestor({ verFinanceiro, verEquipe }: { verFinanceiro: boolean;
           ) : (
             <div className="space-y-1.5">
               {prazosSemana.map((p: any) => {
-                const diff = Math.ceil((new Date(p.data_vencimento).getTime() - Date.now()) / 86400000);
+                const diff = diasAte(p.data_vencimento);
                 const cliente = umSo<any>(p.cliente);
                 const processo = umSo<any>(p.processo);
                 return (
@@ -1113,7 +1113,7 @@ function DashboardOperacional({ userId }: { userId: string }) {
           ) : (
             <div className="space-y-1.5">
               {prazosSemana.map((p: any) => {
-                const diff = Math.ceil((new Date(p.data_vencimento).getTime() - Date.now()) / 86400000);
+                const diff = diasAte(p.data_vencimento);
                 return (
                   <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 hover:bg-muted/60">
                     <div className="flex min-w-0 items-center gap-3">

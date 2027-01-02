@@ -30,7 +30,7 @@ import HonorariosProcessoTab from "./HonorariosProcessoTab";
 import { PecasVinculadas } from "@/pages/documentos/PecasVinculadas";
 import { linkBuscaPastaDrive } from "@/lib/pasta-drive";
 import { LinhaDoTempoProcesso } from "./LinhaDoTempoProcesso";
-import { formatBRL, formatCNJ, formatDate, formatDateTime } from "@/lib/format";
+import { formatBRL, formatCNJ, formatDate, formatDateTime, diasAte } from "@/lib/format";
 import { textoLegivelPublicacao } from "@/lib/publicacao-texto";
 import { TRIBUNAIS } from "@/lib/datajud";
 import { toast } from "sonner";
@@ -361,7 +361,7 @@ export default function ProcessoDetalhe() {
     .filter((it) => ["pendente", "em_andamento", "aguardando"].includes(it.status) && !!it.data_vencimento)
     .sort((a, b) => a.data_vencimento.localeCompare(b.data_vencimento))[0] ?? null;
   const diasParaPrazo = proximoPrazo
-    ? Math.ceil((new Date(proximoPrazo.data_vencimento).getTime() - Date.now()) / 86400000)
+    ? diasAte(proximoPrazo.data_vencimento)
     : null;
 
   // Header estilo Astrea: "Autor x Réu"
@@ -374,11 +374,11 @@ export default function ProcessoDetalhe() {
     <div className="space-y-6">
       {/* ========== HEADER estilo Astrea ========== */}
       <div className="space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="font-display text-2xl sm:text-3xl leading-tight tracking-tight min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+          <h1 className="font-display text-2xl sm:text-3xl leading-tight tracking-tight min-w-0 break-words">
             {tituloProcesso}
           </h1>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
             <Button variant="outline" size="sm" asChild>
               <Link to="/processos"><ArrowLeft className="w-4 h-4" /> Voltar</Link>
             </Button>
@@ -817,7 +817,7 @@ export default function ProcessoDetalhe() {
                   {andamentosFiltrados.map((a) => (
                     <div key={a.id} className="relative pl-10 pb-6 group">
                       <div className={`absolute left-0 top-1.5 w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold ${a.fonte === "datajud" ? "bg-primary text-primary-foreground" : a.fonte === "pdpj_pdf" ? "bg-gold text-background" : "bg-muted text-foreground"}`}>
-                        {new Date(a.data).getDate()}
+                        {Number(formatDate(a.data).slice(0, 2)) || "—"}
                       </div>
                       <Card className="p-4">
                         <div className="flex justify-between items-start gap-2">
